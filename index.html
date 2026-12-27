@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>H₂O OS 11 — Interactive Windows 11 Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Bengali', 'system-ui', 'sans-serif'],
+            mono: ['Consolas', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --acrylic-bg: rgba(30, 34, 42, 0.78);
+      --acrylic-border: rgba(255, 255, 255, 0.12);
+      --win-bg: rgba(28, 31, 38, 0.94);
+      --win-header: rgba(22, 25, 31, 0.96);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #38bdf8;
+    }
+    html:not(.dark) {
+      --acrylic-bg: rgba(243, 246, 252, 0.80);
+      --acrylic-border: rgba(0, 0, 0, 0.10);
+      --win-bg: rgba(248, 250, 252, 0.95);
+      --win-header: rgba(236, 241, 248, 0.96);
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, .selectable {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      width: 100vw;
+      height: 100dvh;
+      font-family: 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
+      color: var(--text-main);
+      background: #0b1120;
+    }
+
+    /* Wallpapers */
+    .wp-bloom-blue {
+      background:
+        radial-gradient(circle at 52% 48%, rgba(56, 189, 248, 0.85) 0%, rgba(14, 165, 233, 0.45) 26%, rgba(3, 105, 161, 0.25) 48%, transparent 72%),
+        radial-gradient(circle at 35% 60%, rgba(125, 211, 252, 0.55) 0%, transparent 45%),
+        radial-gradient(circle at 68% 35%, rgba(99, 102, 241, 0.55) 0%, transparent 50%),
+        linear-gradient(135deg, #061326 0%, #0a2547 50%, #071933 100%);
+    }
+    .wp-cyan-wave {
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(6, 182, 212, 0.7) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.65) 0%, transparent 55%),
+        linear-gradient(160deg, #042f2e 0%, #0f172a 55%, #1e1b4b 100%);
+    }
+    .wp-dark-aqua {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.35) 0%, transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.25) 0%, transparent 50%),
+        linear-gradient(180deg, #020617 0%, #0f172a 100%);
+    }
+    .wp-sunset-glass {
+      background:
+        radial-gradient(circle at 30% 35%, rgba(244, 114, 182, 0.65) 0%, transparent 50%),
+        radial-gradient(circle at 75% 65%, rgba(251, 146, 60, 0.65) 0%, transparent 55%),
+        linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #7c2d12 100%);
+    }
+    .wp-mint-flow {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.65) 0%, rgba(14, 165, 233, 0.35) 45%, transparent 70%),
+        linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #ccfbf1 100%);
+    }
+
+    /* Acrylic Glass */
+    .acrylic {
+      background: var(--acrylic-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--acrylic-border);
+    }
+
+    .win-surface {
+      background: var(--win-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--acrylic-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Overlays for Night Light & Brightness */
+    #night-light-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: rgba(255, 145, 35, 0.24);
+      mix-blend-mode: multiply;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #brightness-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .desktop-icon-label {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
+    }
+  </style>
+</head>
+<body class="wp-bloom-blue transition-all duration-500">
+
+  <!-- Night Light & Brightness Overlays -->
+  <div id="night-light-overlay"></div>
+  <div id="brightness-overlay"></div>
+
+  <!-- ================= LOCK SCREEN ================= -->
+  <div id="lock-screen" class="fixed inset-0 z-[9000] flex flex-col items-center justify-between py-12 px-6 bg-black/35 backdrop-blur-md text-white transition-opacity duration-300">
+    <div class="text-center mt-6">
+      <div id="lock-time" class="text-6xl sm:text-7xl font-semibold tracking-tight drop-shadow-lg">12:00</div>
+      <div id="lock-date" class="text-lg sm:text-xl font-medium text-sky-100/90 mt-2 drop-shadow">Sunday, December 27</div>
+    </div>
+
+    <div class="flex flex-col items-center gap-4 mb-6">
+      <div class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-2xl border-2 border-white/30">
+        <!-- H2O Logo SVG -->
+        <svg class="w-12 h-12 text-white" viewBox="0 0 48 48" fill="none">
+          <path d="M24 6C24 6 11 20.5 11 30C11 37.1797 16.8203 43 24 43C31.1797 43 37 37.1797 37 30C37 20.5 24 6 24 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="24" cy="27" r="4.5" fill="currentColor"/>
+          <circle cx="17.5" cy="34" r="3" fill="#bae6fd"/>
+          <circle cx="30.5" cy="34" r="3" fill="#bae6fd"/>
+          <path d="M21 30L19 32.5M27 30L29 32.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="text-center">
+        <h1 class="text-2xl font-semibold tracking-wide">H₂O User</h1>
+        <p class="text-xs text-sky-200/85 mt-0.5">H₂O OS 11 • Windows 11 Practice Edition</p>
+      </div>
+      <button id="sign-in-btn" class="mt-2 px-8 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 active:scale-95 text-white font-medium shadow-lg shadow-sky-500/30 transition flex items-center gap-2">
+        <span>Sign in</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+      </button>
+      <p class="text-xs text-white/65 mt-1">Sign in বাটনে ট্যাপ করুন অথবা Enter চাপুন</p>
+    </div>
+  </div>
+
+  <!-- ================= POWER SIMULATION SCREEN ================= -->
+  <div id="power-screen" class="fixed inset-0 z-[9500] hidden flex-col items-center justify-center bg-slate-950 text-white p-6 text-center">
+    <div id="power-spinner" class="w-12 h-12 border-4 border-sky-500/30 border-t-sky-400 rounded-full animate-spin mb-5"></div>
+    <h2 id="power-message" class="text-xl font-medium">Shutting down H₂O OS...</h2>
+    <button id="power-on-btn" class="hidden mt-6 px-6 py-3 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-medium shadow-lg flex items-center gap-2 transition active:scale-95">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/></svg>
+      <span>Power On H₂O OS</span>
+    </button>
+  </div>
+
+  <!-- ================= LEARN MODE BANNER (বাংলা গাইড) ================= -->
+  <div id="learn-banner" class="fixed top-2 left-1/2 -translate-x-1/2 z-[4000] max-w-[94vw] sm:max-w-xl w-max acrylic rounded-full px-4 py-1.5 shadow-lg flex items-center gap-2.5 text-xs sm:text-sm transition-all duration-300">
+    <span class="px-2 py-0.5 rounded-full bg-sky-500 text-white font-semibold text-[11px] shrink-0">বাংলা গাইড</span>
+    <span id="learn-banner-text" class="truncate max-w-[62vw] sm:max-w-md font-medium">এটি ডেস্কটপ (Desktop)। যেকোনো আইকনে ট্যাপ করে অ্যাপ খুলুন বা খালি জায়গায় চেপে ধরুন।</span>
+    <button onclick="toggleLearnMode()" class="p-1 rounded-full hover:bg-white/15 shrink-0" title="Hide Guide Banner">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- ================= DESKTOP AREA ================= -->
+  <main id="desktop" class="relative w-full h-[calc(100dvh-52px)] overflow-hidden">
+    <!-- Desktop Icons Grid -->
+    <div id="desktop-icons" class="p-3 pt-12 sm:pt-10 grid grid-flow-col grid-rows-[repeat(auto-fill,88px)] auto-cols-[84px] gap-1.5 h-full w-fit content-start">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Windows Container -->
+    <div id="windows-layer" class="absolute inset-0 pointer-events-none"></div>
+  </main>
+
+  <!-- ================= CONTEXT MENU (Right-click / Long-press) ================= -->
+  <div id="context-menu" class="fixed hidden z-[6000] w-56 acrylic rounded-xl p-1.5 shadow-2xl text-sm animate-pop">
+    <button onclick="desktopAction('refresh')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-sky-400">↻</span> <span>Refresh</span>
+    </button>
+    <button onclick="desktopAction('sort')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-sky-400">⇅</span> <span>Sort by Name</span>
+    </button>
+    <div class="my-1 border-t border-white/10"></div>
+    <button onclick="desktopAction('new-folder')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-amber-400">📁</span> <span>New Folder</span>
+    </button>
+    <button onclick="desktopAction('new-file')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-sky-300">📄</span> <span>New Text Document</span>
+    </button>
+    <div class="my-1 border-t border-white/10"></div>
+    <button onclick="desktopAction('personalize')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-pink-400">🎨</span> <span>Personalize</span>
+    </button>
+    <button onclick="desktopAction('display')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/15 text-left transition">
+      <span class="text-emerald-400">🖥️</span> <span>Display Settings</span>
+    </button>
+  </div>
+
+  <!-- ================= START MENU ================= -->
+  <div id="start-menu" class="fixed bottom-[60px] left-1/2 -translate-x-1/2 hidden z-[5000] w-[94vw] max-w-[540px] max-h-[78dvh] acrylic rounded-2xl shadow-2xl flex-col overflow-hidden animate-slide-up">
+    <div class="p-4 pb-2">
+      <!-- Search Bar -->
+      <div class="relative">
+        <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="start-search" type="text" placeholder="Search for apps, settings, and documents..." class="w-full pl-10 pr-4 py-2 rounded-full bg-black/25 dark:bg-black/35 border border-white/15 text-sm focus:outline-none focus:border-sky-400 placeholder-slate-400" />
+      </div>
+    </div>
+
+    <div class="px-5 py-2 overflow-y-auto flex-1">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider opacity-75">Pinned</span>
+        <span class="text-[11px] opacity-60">H₂O OS 11</span>
+      </div>
+      <div id="start-pinned-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 mb-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider opacity-75">Recommended</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2">
+        <button onclick="openApp('guide'); closeAllFlyouts();" class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/10 text-left transition">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs">H₂O</div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium truncate">H₂O বাংলা গাইড</div>
+            <div class="text-[10px] opacity-60 truncate">Practice Checklist & Basics</div>
+          </div>
+        </button>
+        <button onclick="openApp('explorer'); closeAllFlyouts();" class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/10 text-left transition">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm">📁</div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium truncate">Documents</div>
+            <div class="text-[10px] opacity-60 truncate">Local Disk (C:)</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom User & Power Bar -->
+    <div class="px-5 py-3 bg-black/20 border-t border-white/10 flex items-center justify-between relative">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-xs font-bold text-white">H₂O</div>
+        <span class="text-xs font-medium">H₂O User</span>
+      </div>
+      <div class="relative">
+        <button id="power-menu-btn" onclick="togglePowerPopup(event)" class="p-2 rounded-lg hover:bg-white/15 transition" title="Power">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/></svg>
+        </button>
+        <div id="power-popup" class="hidden absolute bottom-11 right-0 w-36 acrylic rounded-xl p-1 shadow-2xl text-xs">
+          <button onclick="triggerPower('lock')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/15 flex items-center gap-2">🔒 Lock</button>
+          <button onclick="triggerPower('sleep')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/15 flex items-center gap-2">🌙 Sleep</button>
+          <button onclick="triggerPower('restart')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/15 flex items-center gap-2">🔄 Restart</button>
+          <button onclick="triggerPower('shutdown')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-red-500/30 text-red-300 flex items-center gap-2">⏻ Shut down</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= QUICK SETTINGS FLYOUT ================= -->
+  <div id="quick-settings" class="fixed bottom-[60px] right-2 sm:right-3 hidden z-[5000] w-[92vw] max-w-[330px] acrylic rounded-2xl p-4 shadow-2xl animate-slide-up">
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <button id="qs-wifi" onclick="toggleSetting('wifi')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+        <span class="text-[11px] font-medium">Wi-Fi</span>
+      </button>
+      <button id="qs-bt" onclick="toggleSetting('bluetooth')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+        <span class="text-[11px] font-medium">Bluetooth</span>
+      </button>
+      <button id="qs-airplane" onclick="toggleSetting('airplane')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        <span class="text-[11px] font-medium">Airplane</span>
+      </button>
+      <button id="qs-nightlight" onclick="toggleSetting('nightLight')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <span class="text-[11px] font-medium">Night Light</span>
+      </button>
+      <button id="qs-theme" onclick="toggleTheme()" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        <span class="text-[11px] font-medium" id="qs-theme-label">Dark Mode</span>
+      </button>
+      <button id="qs-tap" onclick="toggleSetting('singleTapOpen')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-white/10 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
+        <span class="text-[11px] font-medium" id="qs-tap-label">1-Tap Open</span>
+      </button>
+    </div>
+
+    <!-- Sliders -->
+    <div class="space-y-3 pt-2 border-t border-white/10">
+      <div class="flex items-center gap-3">
+        <span class="text-sm" title="Brightness">☀️</span>
+        <input id="qs-brightness" type="range" min="35" max="100" value="100" oninput="setBrightness(this.value)" class="w-full accent-sky-400 h-1.5 bg-white/20 rounded-lg cursor-pointer" />
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-sm" title="Volume">🔊</span>
+        <input id="qs-volume" type="range" min="0" max="100" value="75" oninput="setVolume(this.value)" class="w-full accent-sky-400 h-1.5 bg-white/20 rounded-lg cursor-pointer" />
+      </div>
+    </div>
+
+    <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-xs opacity-75">
+      <span>🔋 92% • H₂O Power</span>
+      <button onclick="openApp('settings'); closeAllFlyouts();" class="hover:text-sky-400 transition">⚙️ All Settings</button>
+    </div>
+  </div>
+
+  <!-- ================= CALENDAR & NOTIFICATIONS FLYOUT ================= -->
+  <div id="calendar-flyout" class="fixed bottom-[60px] right-2 sm:right-3 hidden z-[5000] w-[92vw] max-w-[320px] acrylic rounded-2xl p-4 shadow-2xl animate-slide-up">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-semibold uppercase tracking-wider opacity-75">Notifications</span>
+      <button onclick="clearNotifications()" class="text-[11px] text-sky-400 hover:underline">Clear all</button>
+    </div>
+    <div id="notif-list" class="space-y-1.5 max-h-28 overflow-y-auto mb-4 text-xs">
+      <!-- Populated by JS -->
+    </div>
+    <div class="border-t border-white/10 pt-3">
+      <div id="cal-month-title" class="text-sm font-semibold mb-2">December 2026</div>
+      <div class="grid grid-cols-7 text-center text-[10px] opacity-60 mb-1">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+      </div>
+      <div id="cal-grid" class="grid grid-cols-7 text-center text-xs gap-y-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TASK VIEW OVERLAY ================= -->
+  <div id="task-view" class="fixed inset-0 bottom-[52px] hidden z-[4800] bg-black/55 backdrop-blur-md p-6 overflow-y-auto">
+    <div class="max-w-4xl mx-auto">
+      <div class="flex items-center justify-between mb-5 text-white">
+        <h2 class="text-lg font-semibold">Task View — Open Windows</h2>
+        <button onclick="toggleTaskView()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs">Close (Esc)</button>
+      </div>
+      <div id="task-view-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM MODAL (Replaces alert/prompt) ================= -->
+  <div id="custom-modal" class="fixed inset-0 hidden z-[8000] bg-black/50 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-sm win-surface rounded-2xl p-5 shadow-2xl animate-pop">
+      <h3 id="modal-title" class="text-base font-semibold mb-2">Title</h3>
+      <p id="modal-desc" class="text-xs opacity-75 mb-3"></p>
+      <input id="modal-input" type="text" class="hidden w-full px-3 py-2 rounded-lg bg-black/20 border border-white/15 text-sm mb-4 focus:outline-none focus:border-sky-400" />
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium">Cancel</button>
+        <button id="modal-confirm" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-medium">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast-container" class="fixed top-14 right-3 z-[7500] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= TASKBAR ================= -->
+  <footer id="taskbar" class="fixed bottom-0 left-0 right-0 h-[52px] z-[5500] acrylic border-x-0 border-b-0 px-2 flex items-center justify-between">
+    <!-- Left Spacer (used to center main icons) -->
+    <div id="taskbar-left-spacer" class="hidden sm:flex items-center gap-1 w-32">
+      <button onclick="openApp('guide')" class="px-2.5 py-1 rounded-lg hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium transition" title="H₂O বাংলা গাইড">
+        <span class="text-sky-400">💧</span>
+        <span class="hidden md:inline">H₂O Guide</span>
+      </button>
+    </div>
+
+    <!-- Center Icons (Start, Search, Task View, Pinned/Open Apps) -->
+    <div id="taskbar-center" class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[65vw] sm:max-w-none">
+      <!-- H2O Start Button -->
+      <button id="start-btn" onclick="toggleFlyout('start-menu')" class="p-2 rounded-lg hover:bg-white/15 active:scale-90 transition shrink-0" title="Start (H₂O Menu)">
+        <svg class="w-6 h-6 text-sky-400" viewBox="0 0 36 36" fill="none">
+          <rect x="2" y="2" width="32" height="32" rx="8" fill="currentColor" fill-opacity="0.16"/>
+          <path d="M18 6C18 6 9.5 15.8 9.5 21.8C9.5 26.4944 13.3056 30.3 18 30.3C22.6944 30.3 26.5 26.4944 26.5 21.8C26.5 15.8 18 6 18 6Z" fill="currentColor"/>
+          <circle cx="18" cy="20" r="2.6" fill="#0f172a"/>
+          <circle cx="14.2" cy="24.5" r="1.7" fill="#e0f2fe"/>
+          <circle cx="21.8" cy="24.5" r="1.7" fill="#e0f2fe"/>
+        </svg>
+      </button>
+
+      <!-- Search Button -->
+      <button onclick="openSearch()" class="p-2 rounded-lg hover:bg-white/15 active:scale-90 transition shrink-0" title="Search">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+      </button>
+
+      <!-- Task View Button -->
+      <button onclick="toggleTaskView()" class="p-2 rounded-lg hover:bg-white/15 active:scale-90 transition shrink-0" title="Task View">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="10" rx="2"/><rect x="10" y="10" width="11" height="10" rx="2" fill="currentColor" fill-opacity="0.2"/></svg>
+      </button>
+
+      <div class="w-px h-5 bg-white/15 mx-0.5 shrink-0"></div>
+
+      <!-- Dynamic Pinned + Running Apps -->
+      <div id="taskbar-apps" class="flex items-center gap-1"></div>
+    </div>
+
+    <!-- Right System Tray -->
+    <div class="flex items-center gap-1 shrink-0">
+      <!-- Learn Mode Toggle -->
+      <button id="tb-learn-btn" onclick="toggleLearnMode()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/30" title="Toggle বাংলা গাইড">
+        <span>📘</span><span class="hidden sm:inline">গাইড</span>
+      </button>
+
+      <!-- Quick Settings Pill -->
+      <button onclick="toggleFlyout('quick-settings')" class="px-2 py-1.5 rounded-lg hover:bg-white/15 flex items-center gap-1.5 transition" title="Quick Settings">
+        <svg id="tray-wifi" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0"/></svg>
+        <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M12 6l-4 4H4v4h4l4 4V6z"/></svg>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/></svg>
+      </button>
+
+      <!-- Clock & Date -->
+      <button onclick="toggleFlyout('calendar-flyout')" class="px-2 py-1 rounded-lg hover:bg-white/15 text-right leading-tight transition" title="Notifications & Calendar">
+        <div id="tray-time" class="text-[11px] font-semibold">12:00 PM</div>
+        <div id="tray-date" class="text-[10px] opacity-75">12/27/2026</div>
+      </button>
+
+      <!-- Show Desktop Sliver -->
+      <button onclick="minimizeAllWindows()" class="w-2 h-8 ml-0.5 rounded-sm border-l border-white/20 hover:bg-white/25 transition" title="Show Desktop"></button>
+    </div>
+  </footer>
+
+  <!-- ================= JAVASCRIPT CORE ================= -->
+  <script>
+    /* ============================================================
+       1. APP REGISTRY, ICONS & BENGALI LEARNING HINTS
+       ============================================================ */
+    const APPS = {
+      explorer: {
+        id: 'explorer', name: 'File Explorer', desktopName: 'This PC', pinned: true,
+        color: '#f59e0b',
+        hint: 'এটি File Explorer (This PC)। এখান থেকে পিসির সব ফোল্ডার, ড্রাইভ (C:, D:) ও ফাইল দেখা, বানানো ও ডিলিট করা যায়।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M6 12C6 9.8 7.8 8 10 8H19L23 12H38C40.2 12 42 13.8 42 16V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V12Z" fill="#f59e0b"/><path d="M6 17H42V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V17Z" fill="#fbbf24"/></svg>`
+      },
+      recycle: {
+        id: 'recycle', name: 'Recycle Bin', desktopName: 'Recycle Bin', pinned: false,
+        color: '#94a3b8',
+        hint: 'এটি Recycle Bin। কোনো ফাইল ডিলিট করলে তা এখানে জমা হয়। এখান থেকে ফাইল Restore (ফিরিয়ে আনা) বা স্থায়ীভাবে মুছে ফেলা যায়।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M12 14H36L34 40C33.9 41.1 33 42 31.9 42H16.1C15 42 14.1 41.1 14 40L12 14Z" fill="#cbd5e1"/><path d="M9 11H39V14H9V11Z" fill="#94a3b8"/><path d="M18 7H30V11H18V7Z" fill="#64748b"/><path d="M19 20V35M24 20V35M29 20V35" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      guide: {
+        id: 'guide', name: 'H₂O Guide', desktopName: 'বাংলা গাইড', pinned: true,
+        color: '#38bdf8',
+        hint: 'এটি H₂O বাংলা গাইড! এখান থেকে উইন্ডোজ ১১-এর প্রতিটি অংশ সহজ বাংলায় শিখুন এবং ৫টি প্র্যাকটিস টাস্ক সম্পন্ন করুন।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="6" width="36" height="36" rx="10" fill="#0284c7"/><path d="M24 12C24 12 15 22 15 28.5C15 33.47 19.03 37.5 24 37.5C28.97 37.5 33 33.47 33 28.5C33 22 24 12 24 12Z" fill="#e0f2fe"/><circle cx="24" cy="27" r="3" fill="#0284c7"/></svg>`
+      },
+      notepad: {
+        id: 'notepad', name: 'Notepad', desktopName: 'Notepad', pinned: true,
+        color: '#38bdf8',
+        hint: 'এটি Notepad। পিসিতে দ্রুত কোনো লেখা (Text) লিখে .txt ফাইল হিসেবে সেভ করার জন্য এটি ব্যবহার করা হয়।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="9" y="6" width="30" height="36" rx="4" fill="#38bdf8"/><rect x="13" y="13" width="22" height="3" rx="1.5" fill="#fff"/><rect x="13" y="20" width="22" height="3" rx="1.5" fill="#fff"/><rect x="13" y="27" width="15" height="3" rx="1.5" fill="#fff"/></svg>`
+      },
+      cmd: {
+        id: 'cmd', name: 'Command Prompt', desktopName: 'Terminal (CMD)', pinned: true,
+        color: '#1e293b',
+        hint: 'এটি Command Prompt (CMD)। এখানে কীবোর্ডে কমান্ড (যেমন: help, dir, ipconfig) লিখে সরাসরি পিসি পরিচালনা করা হয়।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="5" y="8" width="38" height="32" rx="5" fill="#0f172a" stroke="#475569" stroke-width="2"/><path d="M13 18L20 24L13 30" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M23 30H34" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/></svg>`
+      },
+      settings: {
+        id: 'settings', name: 'Settings', desktopName: 'Settings', pinned: true,
+        color: '#60a5fa',
+        hint: 'এটি Settings। এখান থেকে পিসির ওয়ালপেপার, ডার্ক/লাইট মোড, টাস্কবার, নেটওয়ার্ক এবং সিস্টেম তথ্য পরিবর্তন করা যায়।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="16" fill="#3b82f6"/><circle cx="24" cy="24" r="7" fill="#eff6ff"/><path d="M24 5V10M24 38V43M5 24H10M38 24H43M10.5 10.5L14 14M34 34L37.5 37.5M37.5 10.5L34 14M14 34L10.5 37.5" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/></svg>`
+      },
+      taskmgr: {
+        id: 'taskmgr', name: 'Task Manager', desktopName: 'Task Manager', pinned: false,
+        color: '#10b981',
+        hint: 'এটি Task Manager। কোন অ্যাপ কতটুকু CPU ও RAM ব্যবহার করছে তা দেখতে এবং হ্যাং হওয়া অ্যাপ "End task" করে বন্ধ করতে এটি কাজে লাগে।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="5" y="8" width="38" height="32" rx="5" fill="#064e3b"/><path d="M10 30L17 22L23 27L31 15L38 24" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
+      },
+      calc: {
+        id: 'calc', name: 'Calculator', desktopName: 'Calculator', pinned: false,
+        color: '#6366f1',
+        hint: 'এটি Windows Calculator। সাধারণ যোগ, বিয়োগ, গুণ, ভাগ করার জন্য স্ট্যান্ডার্ড ক্যালকুলেটর।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="10" y="6" width="28" height="36" rx="5" fill="#4f46e5"/><rect x="14" y="10" width="20" height="8" rx="2" fill="#e0e7ff"/><circle cx="17" cy="25" r="2.5" fill="#fff"/><circle cx="24" cy="25" r="2.5" fill="#fff"/><circle cx="31" cy="25" r="2.5" fill="#38bdf8"/><circle cx="17" cy="33" r="2.5" fill="#fff"/><circle cx="24" cy="33" r="2.5" fill="#fff"/><circle cx="31" cy="33" r="2.5" fill="#38bdf8"/></svg>`
+      },
+      paint: {
+        id: 'paint', name: 'Paint', desktopName: 'Paint', pinned: false,
+        color: '#ec4899',
+        hint: 'এটি Paint। মাউস বা আঙুল দিয়ে ছবি আঁকা, রঙ করা ও স্কেচ প্র্যাকটিস করার অ্যাপ।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 7C14 7 7 14 7 23C7 31 13 36 19 36C21 36 22 37.5 22 39C22 40.5 23.5 41 25.5 41C35 41 41 33 41 23C41 14 33.5 7 24 7Z" fill="#f472b6"/><circle cx="16" cy="20" r="3" fill="#fef08a"/><circle cx="24" cy="15" r="3" fill="#38bdf8"/><circle cx="32" cy="20" r="3" fill="#4ade80"/></svg>`
+      },
+      browser: {
+        id: 'browser', name: 'H₂O Browser', desktopName: 'H₂O Browser', pinned: true,
+        color: '#0ea5e9',
+        hint: 'এটি H₂O Browser (Edge-এর মতো)। এতে ইন্টারনেট ছাড়াই উইন্ডোজ শর্টকাট ও ফাইল এক্সটেনশন শেখার পেজ দেওয়া আছে।',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="18" fill="#0ea5e9"/><path d="M12 28C15 35 28 38 35 30C30 33 21 31 19 25C18 20 23 16 29 17C34 18 37 22 37 22C36 14 29 9 22 10C14 11 9 19 12 28Z" fill="#e0f2fe"/></svg>`
+      }
+    };
+
+    /* ============================================================
+       2. STATE & VIRTUAL FILE SYSTEM (Persisted in localStorage)
+       ============================================================ */
+    const DEFAULT_FS = {
+      'Desktop': [
+        { id: 'f1', name: 'Welcome_H2O.txt', type: 'file', content: 'Welcome to H₂O OS 11!\n\nএটি আপনার প্র্যাকটিস ফাইল। আপনি চাইলে এটি এডিট করে সেভ করতে পারেন।' }
+      ],
+      'Documents': [
+        { id: 'f2', name: 'Windows_Notes.txt', type: 'file', content: 'Windows 11 Basics:\n1. Start Menu: অ্যাপ খোঁজা ও বন্ধ করার জন্য।\n2. File Explorer: ফাইল ও ফোল্ডার ম্যানেজ করার জন্য।\n3. Recycle Bin: ডিলিট করা ফাইল রাখার জায়গা।' },
+        { id: 'f3', name: 'My_Projects', type: 'folder', items: [] }
+      ],
+      'Downloads': [
+        { id: 'f4', name: 'H2O_Setup_Guide.txt', type: 'file', content: 'H₂O OS 11 is ready for learning!' }
+      ],
+      'Pictures': [
+        { id: 'f5', name: 'Wallpaper_Info.txt', type: 'file', content: 'Settings > Personalization থেকে আপনি ৫টি সুন্দর ওয়ালপেপার বদলাতে পারবেন।' }
+      ],
+      'Local Disk (C:)': [
+        { id: 'f6', name: 'H2O_System', type: 'folder', items: [] },
+        { id: 'f7', name: 'Program Files', type: 'folder', items: [] },
+        { id: 'f8', name: 'Users', type: 'folder', items: [] }
+      ],
+      'Local Disk (D:)': [
+        { id: 'f9', name: 'Study_Materials', type: 'folder', items: [] }
+      ]
+    };
+
+    let state = {
+      fs: JSON.parse(localStorage.getItem('h2o_os_fs_v1')) || JSON.parse(JSON.stringify(DEFAULT_FS)),
+      recycleBin: JSON.parse(localStorage.getItem('h2o_os_bin_v1')) || [],
+      settings: Object.assign({
+        theme: 'dark',
+        wallpaper: 'wp-bloom-blue',
+        taskbarAlign: 'center',
+        singleTapOpen: true,
+        nightLight: false,
+        brightness: 100,
+        volume: 75,
+        wifi: true,
+        bluetooth: true,
+        airplane: false,
+        learnMode: true
+      }, JSON.parse(localStorage.getItem('h2o_os_settings_v1') || '{}')),
+      checklist: Object.assign({
+        newFolder: false,
+        notepadSave: false,
+        recycleRestore: false,
+        changeWallpaper: false,
+        cmdDir: false
+      }, JSON.parse(localStorage.getItem('h2o_os_checklist_v1') || '{}')),
+      notifications: [
+        { title: 'Welcome to H₂O OS 11 💧', desc: 'বাংলা গাইড খুলে ৫টি প্র্যাকটিস টাস্ক সম্পন্ন করুন!', time: 'Just now' }
+      ],
+      windows: [],
+      topZ: 100,
+      activeWinId: null
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem('h2o_os_fs_v1', JSON.stringify(state.fs));
+        localStorage.setItem('h2o_os_bin_v1', JSON.stringify(state.recycleBin));
+        localStorage.setItem('h2o_os_settings_v1', JSON.stringify(state.settings));
+        localStorage.setItem('h2o_os_checklist_v1', JSON.stringify(state.checklist));
+      } catch (e) {}
+    }
+
+    function completeTask(key, label) {
+      if (!state.checklist[key]) {
+        state.checklist[key] = true;
+        saveState();
+        showToast('🎉 প্র্যাকটিস সম্পন্ন!', label);
+        // Refresh guide if open
+        state.windows.filter(w => w.appId === 'guide').forEach(w => renderGuideContent(w.id));
+      }
+    }
+
+    /* ============================================================
+       3. TOAST & CUSTOM MODAL
+       ============================================================ */
+    function showToast(title, msg) {
+      state.notifications.unshift({ title, desc: msg, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      renderNotifications();
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'acrylic rounded-xl px-4 py-3 shadow-2xl max-w-xs pointer-events-auto animate-pop border-l-4 border-l-sky-400';
+      el.innerHTML = `<div class="text-xs font-semibold">${title}</div><div class="text-[11px] opacity-80 mt-0.5">${msg}</div>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function showModal({ title, desc = '', input = false, defaultValue = '', confirmText = 'OK' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('custom-modal');
+        const inp = document.getElementById('modal-input');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        document.getElementById('modal-confirm').textContent = confirmText;
+
+        if (input) {
+          inp.classList.remove('hidden');
+          inp.value = defaultValue;
+          setTimeout(() => inp.focus(), 50);
+        } else {
+          inp.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.getElementById('modal-confirm').onclick = null;
+          document.getElementById('modal-cancel').onclick = null;
+          inp.onkeydown = null;
+          resolve(val);
+        };
+
+        document.getElementById('modal-confirm').onclick = () => cleanup(input ? inp.value.trim() : true);
+        document.getElementById('modal-cancel').onclick = () => cleanup(null);
+        inp.onkeydown = (e) => {
+          if (e.key === 'Enter') cleanup(inp.value.trim());
+          if (e.key === 'Escape') cleanup(null);
+        };
+      });
+    }
+
+    /* ============================================================
+       4. CLOCK, LOCK SCREEN & POWER
+       ============================================================ */
+    function updateClock() {
+      const now = new Date();
+      const time24 = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      const time12 = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      const longDate = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      const shortDate = now.toLocaleDateString('en-US');
+
+      document.getElementById('lock-time').textContent = time24;
+      document.getElementById('lock-date').textContent = longDate;
+      document.getElementById('tray-time').textContent = time12;
+      document.getElementById('tray-date').textContent = shortDate;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function unlockOS() {
+      const ls = document.getElementById('lock-screen');
+      ls.style.opacity = '0';
+      setTimeout(() => ls.classList.add('hidden'), 300);
+    }
+
+    document.getElementById('sign-in-btn').addEventListener('click', unlockOS);
+
+    function togglePowerPopup(e) {
+      e.stopPropagation();
+      document.getElementById('power-popup').classList.toggle('hidden');
+    }
+
+    function triggerPower(action) {
+      closeAllFlyouts();
+      if (action === 'lock') {
+        const ls = document.getElementById('lock-screen');
+        ls.classList.remove('hidden');
+        requestAnimationFrame(() => ls.style.opacity = '1');
+        return;
+      }
+      const ps = document.getElementById('power-screen');
+      const msg = document.getElementById('power-message');
+      const spin = document.getElementById('power-spinner');
+      const btn = document.getElementById('power-on-btn');
+
+      ps.classList.remove('hidden');
+      ps.classList.add('flex');
+      spin.classList.remove('hidden');
+      btn.classList.add('hidden');
+
+      if (action === 'restart') {
+        msg.textContent = 'Restarting H₂O OS 11...';
+        setTimeout(() => {
+          ps.classList.add('hidden');
+          ps.classList.remove('flex');
+          triggerPower('lock');
+        }, 2000);
+      } else if (action === 'sleep') {
+        msg.textContent = 'Going to sleep...';
+        setTimeout(() => {
+          spin.classList.add('hidden');
+          msg.textContent = 'H₂O OS is sleeping';
+          btn.classList.remove('hidden');
+        }, 1200);
+      } else {
+        msg.textContent = 'Shutting down H₂O OS 11...';
+        setTimeout(() => {
+          spin.classList.add('hidden');
+          msg.textContent = 'H₂O OS is powered off.';
+          btn.classList.remove('hidden');
+        }, 1600);
+      }
+    }
+
+    document.getElementById('power-on-btn').addEventListener('click', () => {
+      const ps = document.getElementById('power-screen');
+      ps.classList.add('hidden');
+      ps.classList.remove('flex');
+      triggerPower('lock');
+    });
+
+    /* ============================================================
+       5. SETTINGS, THEME, WALLPAPER & LEARN MODE
+       ============================================================ */
+    function applySettings() {
+      const s = state.settings;
+      document.documentElement.classList.toggle('dark', s.theme === 'dark');
+      document.body.className = `${s.wallpaper} transition-all duration-500`;
+      document.getElementById('night-light-overlay').style.opacity = s.nightLight ? '1' : '0';
+      document.getElementById('brightness-overlay').style.opacity = ((100 - s.brightness) / 100) * 0.72;
+      document.getElementById('qs-brightness').value = s.brightness;
+      document.getElementById('qs-volume').value = s.volume;
+
+      // Taskbar alignment
+      const spacer = document.getElementById('taskbar-left-spacer');
+      if (s.taskbarAlign === 'left') {
+        spacer.classList.add('!hidden');
+      } else {
+        spacer.classList.remove('!hidden');
+      }
+
+      // Quick Settings active styles
+      const setBtn = (id, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = `flex flex-col items-center gap-1.5 p-2.5 rounded-xl border transition ${
+          active ? 'bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/20' : 'bg-white/5 hover:bg-white/15 border-white/10'
+        }`;
+      };
+      setBtn('qs-wifi', s.wifi && !s.airplane);
+      setBtn('qs-bt', s.bluetooth && !s.airplane);
+      setBtn('qs-airplane', s.airplane);
+      setBtn('qs-nightlight', s.nightLight);
+      setBtn('qs-theme', s.theme === 'dark');
+      setBtn('qs-tap', s.singleTapOpen);
+      document.getElementById('qs-theme-label').textContent = s.theme === 'dark' ? 'Dark Mode' : 'Light Mode';
+      document.getElementById('qs-tap-label').textContent = s.singleTapOpen ? '1-Tap Open' : '2-Tap Open';
+      document.getElementById('tray-wifi').style.opacity = (s.wifi && !s.airplane) ? '1' : '0.35';
+
+      // Learn Mode Banner
+      const banner = document.getElementById('learn-banner');
+      const tbLearn = document.getElementById('tb-learn-btn');
+      if (s.learnMode) {
+        banner.classList.remove('hidden');
+        tbLearn.classList.add('bg-sky-500/25', 'text-sky-300', 'border-sky-400/40');
+      } else {
+        banner.classList.add('hidden');
+        tbLearn.classList.remove('bg-sky-500/25', 'text-sky-300', 'border-sky-400/40');
+      }
+      saveState();
+    }
+
+    function toggleSetting(key) {
+      state.settings[key] = !state.settings[key];
+      if (key === 'airplane' && state.settings.airplane) {
+        state.settings.wifi = false;
+        state.settings.bluetooth = false;
+      }
+      applySettings();
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applySettings();
+    }
+
+    function setBrightness(val) {
+      state.settings.brightness = Number(val);
+      applySettings();
+    }
+
+    function setVolume(val) {
+      state.settings.volume = Number(val);
+      saveState();
+    }
+
+    function toggleLearnMode() {
+      state.settings.learnMode = !state.settings.learnMode;
+      applySettings();
+    }
+
+    function updateLearnHint(text) {
+      document.getElementById('learn-banner-text').textContent = text;
+    }
+
+    /* ============================================================
+       6. DESKTOP ICONS & CONTEXT MENU
+       ============================================================ */
+    function renderDesktopIcons() {
+      const container = document.getElementById('desktop-icons');
+      container.innerHTML = '';
+
+      Object.values(APPS).forEach(app => {
+        const el = document.createElement('button');
+        el.className = 'flex flex-col items-center justify-center p-1.5 rounded-xl hover:bg-white/15 active:bg-white/25 transition w-[80px] h-[84px] text-white group focus:outline-none';
+        el.innerHTML = `
+          <div class="w-11 h-11 mb-1 drop-shadow-md group-hover:scale-105 transition">${app.svg}</div>
+          <span class="text-[11px] leading-tight text-center font-medium desktop-icon-label line-clamp-2">${app.desktopName}</span>
+        `;
+        el.onclick = (e) => {
+          e.stopPropagation();
+          if (state.settings.singleTapOpen) openApp(app.id);
+        };
+        el.ondblclick = (e) => {
+          e.stopPropagation();
+          openApp(app.id);
+        };
+        container.appendChild(el);
+      });
+    }
+
+    // Desktop Right-click & Long-press Context Menu
+    const desktopEl = document.getElementById('desktop');
+    const ctxMenu = document.getElementById('context-menu');
+    let longPressTimer = null;
+
+    function showContextMenu(x, y) {
+      closeAllFlyouts();
+      ctxMenu.classList.remove('hidden');
+      const rect = ctxMenu.getBoundingClientRect();
+      const left = Math.min(x, window.innerWidth - rect.width - 10);
+      const top = Math.min(y, window.innerHeight - rect.height - 60);
+      ctxMenu.style.left = Math.max(8, left) + 'px';
+      ctxMenu.style.top = Math.max(8, top) + 'px';
+    }
+
+    desktopEl.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.win-surface')) return;
+      e.preventDefault();
+      showContextMenu(e.clientX, e.clientY);
+    });
+
+    desktopEl.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.win-surface') || e.target.closest('button')) return;
+      const touch = e.touches[0];
+      longPressTimer = setTimeout(() => {
+        showContextMenu(touch.clientX, touch.clientY);
+      }, 550);
+    }, { passive: true });
+
+    desktopEl.addEventListener('touchend', () => clearTimeout(longPressTimer));
+    desktopEl.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+    async function desktopAction(act) {
+      ctxMenu.classList.add('hidden');
+      if (act === 'refresh') {
+        const icons = document.getElementById('desktop-icons');
+        icons.style.opacity = '0.2';
+        setTimeout(() => icons.style.opacity = '1', 150);
+      } else if (act === 'sort') {
+        showToast('Desktop Sorted', 'আইকনগুলো নাম অনুযায়ী সাজানো হয়েছে।');
+      } else if (act === 'new-folder') {
+        const name = await showModal({ title: 'New Folder (Desktop)', desc: 'নতুন ফোল্ডারের নাম লিখুন:', input: true, defaultValue: 'New Folder' });
+        if (name) {
+          state.fs['Desktop'].push({ id: 'f_' + Date.now(), name, type: 'folder', items: [] });
+          saveState();
+          completeTask('newFolder', '১. আপনি একটি নতুন ফোল্ডার তৈরি করেছেন!');
+          showToast('Folder Created', `"${name}" Desktop-এ তৈরি হয়েছে।`);
+        }
+      } else if (act === 'new-file') {
+        const name = await showModal({ title: 'New Text Document', desc: 'ফাইলের নাম লিখুন:', input: true, defaultValue: 'Notes.txt' });
+        if (name) {
+          const fname = name.endsWith('.txt') ? name : name + '.txt';
+          state.fs['Desktop'].push({ id: 'f_' + Date.now(), name: fname, type: 'file', content: '' });
+          saveState();
+          showToast('File Created', `"${fname}" Desktop-এ তৈরি হয়েছে।`);
+        }
+      } else if (act === 'personalize') {
+        openApp('settings', { tab: 'personalization' });
+      } else if (act === 'display') {
+        openApp('settings', { tab: 'system' });
+      }
+    }
+
+    /* ============================================================
+       7. START MENU, FLYOUTS, CALENDAR & TASKBAR
+       ============================================================ */
+    function renderStartMenu(filter = '') {
+      const grid = document.getElementById('start-pinned-grid');
+      grid.innerHTML = '';
+      const q = filter.toLowerCase();
+      Object.values(APPS)
+        .filter(a => a.name.toLowerCase().includes(q) || a.desktopName.toLowerCase().includes(q))
+        .forEach(app => {
+          const btn = document.createElement('button');
+          btn.className = 'flex flex-col items-center p-2 rounded-xl hover:bg-white/15 transition';
+          btn.innerHTML = `
+            <div class="w-9 h-9 mb-1">${app.svg}</div>
+            <span class="text-[11px] text-center truncate w-full">${app.name}</span>
+          `;
+          btn.onclick = () => { openApp(app.id); closeAllFlyouts(); };
+          grid.appendChild(btn);
+        });
+    }
+
+    document.getElementById('start-search').addEventListener('input', (e) => {
+      renderStartMenu(e.target.value);
+    });
+
+    function toggleFlyout(id) {
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      closeAllFlyouts();
+      if (isHidden) {
+        el.classList.remove('hidden');
+        if (id === 'start-menu') {
+          el.classList.add('flex');
+          updateLearnHint('এটি Start Menu। এখান থেকে সব অ্যাপ খোঁজা, খোলা এবং পিসি Lock/Restart/Shut down করা যায়।');
+        }
+        if (id === 'quick-settings') {
+          updateLearnHint('এটি Quick Settings। এখান থেকে Wi-Fi, Night Light, Dark Mode, Brightness ও Volume নিয়ন্ত্রণ করা যায়।');
+        }
+        if (id === 'calendar-flyout') {
+          renderCalendar();
+          renderNotifications();
+        }
+      }
+    }
+
+    function openSearch() {
+      toggleFlyout('start-menu');
+      setTimeout(() => document.getElementById('start-search').focus(), 60);
+    }
+
+    function closeAllFlyouts() {
+      ['start-menu', 'quick-settings', 'calendar-flyout', 'context-menu', 'power-popup'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#taskbar') && !e.target.closest('#start-menu') && !e.target.closest('#quick-settings') && !e.target.closest('#calendar-flyout') && !e.target.closest('#context-menu')) {
+        closeAllFlyouts();
+      }
+    });
+
+    function renderNotifications() {
+      const list = document.getElementById('notif-list');
+      if (!state.notifications.length) {
+        list.innerHTML = `<div class="text-center opacity-50 py-3">No new notifications</div>`;
+        return;
+      }
+      list.innerHTML = state.notifications.map(n => `
+        <div class="p-2 rounded-lg bg-white/5 border border-white/10">
+          <div class="flex justify-between font-medium"><span>${n.title}</span><span class="opacity-50 text-[10px]">${n.time}</span></div>
+          <div class="opacity-75 text-[11px] mt-0.5">${n.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function clearNotifications() {
+      state.notifications = [];
+      renderNotifications();
+    }
+
+    function renderCalendar() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const today = now.getDate();
+      document.getElementById('cal-month-title').textContent = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = d === today;
+        grid.innerHTML += `<div class="py-1 rounded-full ${isToday ? 'bg-sky-500 text-white font-bold' : 'hover:bg-white/10'}">${d}</div>`;
+      }
+    }
+
+    function renderTaskbarApps() {
+      const container = document.getElementById('taskbar-apps');
+      container.innerHTML = '';
+      const pinnedIds = Object.values(APPS).filter(a => a.pinned).map(a => a.id);
+      const openIds = [...new Set(state.windows.map(w => w.appId))];
+      const allIds = [...new Set([...pinnedIds, ...openIds])];
+
+      allIds.forEach(appId => {
+        const app = APPS[appId];
+        const wins = state.windows.filter(w => w.appId === appId);
+        const isOpen = wins.length > 0;
+        const isActive = wins.some(w => w.id === state.activeWinId && !w.minimized);
+
+        const btn = document.createElement('button');
+        btn.className = `relative p-2 rounded-lg transition active:scale-90 shrink-0 ${isActive ? 'bg-white/20' : 'hover:bg-white/15'}`;
+        btn.title = app.name;
+        btn.innerHTML = `
+          <div class="w-5 h-5">${app.svg}</div>
+          ${isOpen ? `<span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 rounded-full transition-all ${isActive ? 'w-4 bg-sky-400' : 'w-1.5 bg-slate-400'}"></span>` : ''}
+        `;
+        btn.onclick = () => {
+          if (!isOpen) {
+            openApp(appId);
+          } else {
+            const w = wins[wins.length - 1];
+            if (w.id === state.activeWinId && !w.minimized) {
+              minimizeWindow(w.id);
+            } else {
+              restoreAndFocus(w.id);
+            }
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function minimizeAllWindows() {
+      const anyVisible = state.windows.some(w => !w.minimized);
+      state.windows.forEach(w => {
+        w.minimized = anyVisible;
+        const el = document.getElementById(w.id);
+        if (el) el.style.display = anyVisible ? 'none' : 'flex';
+      });
+      renderTaskbarApps();
+    }
+
+    function toggleTaskView() {
+      const tv = document.getElementById('task-view');
+      const hidden = tv.classList.contains('hidden');
+      closeAllFlyouts();
+      if (hidden) {
+        tv.classList.remove('hidden');
+        const grid = document.getElementById('task-view-grid');
+        if (!state.windows.length) {
+          grid.innerHTML = `<div class="col-span-full text-center text-white/70 py-12">কোনো অ্যাপ খোলা নেই।</div>`;
+        } else {
+          grid.innerHTML = state.windows.map(w => `
+            <div onclick="restoreAndFocus('${w.id}'); toggleTaskView();" class="win-surface rounded-xl p-3 cursor-pointer hover:ring-2 hover:ring-sky-400 transition">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-4 h-4 shrink-0">${APPS[w.appId].svg}</div>
+                  <span class="text-xs font-medium truncate">${w.title}</span>
+                </div>
+                <button onclick="event.stopPropagation(); closeWindow('${w.id}'); toggleTaskView(); toggleTaskView();" class="p-1 rounded hover:bg-red-500/80 text-xs">✕</button>
+              </div>
+              <div class="h-24 rounded-lg bg-black/25 flex items-center justify-center text-xs opacity-60">Click to focus</div>
+            </div>
+          `).join('');
+        }
+      } else {
+        tv.classList.add('hidden');
+      }
+    }
+
+    /* ============================================================
+       8. WINDOW MANAGER (Drag via Mouse & Touch, Responsive)
+       ============================================================ */
+    function openApp(appId, payload = {}) {
+      const app = APPS[appId];
+      if (!app) return;
+
+      const isMobile = window.innerWidth < 640;
+      const winId = 'win_' + Date.now() + '_' + Math.floor(Math.random() * 100);
+      const offset = (state.windows.length % 5) * 22;
+
+      const winObj = {
+        id: winId,
+        appId,
+        title: payload.title || app.name,
+        x: isMobile ? 0 : Math.min(80 + offset, window.innerWidth - 520),
+        y: isMobile ? 0 : Math.min(48 + offset, window.innerHeight - 420),
+        w: isMobile ? window.innerWidth : (appId === 'calc' ? 320 : 680),
+        h: isMobile ? (window.innerHeight - 52) : (appId === 'calc' ? 460 : 470),
+        maximized: isMobile,
+        minimized: false,
+        zIndex: ++state.topZ,
+        payload
+      };
+
+      state.windows.push(winObj);
+      state.activeWinId = winId;
+      createWindowElement(winObj);
+      renderTaskbarApps();
+      updateLearnHint(app.hint);
+    }
+
+    function createWindowElement(w) {
+      const layer = document.getElementById('windows-layer');
+      const el = document.createElement('div');
+      el.id = w.id;
+      el.className = 'win-surface fixed flex flex-col overflow-hidden pointer-events-auto animate-pop ' + (w.maximized ? 'rounded-none' : 'rounded-xl');
+      el.style.zIndex = w.zIndex;
+      applyWindowRect(el, w);
+
+      el.onmousedown = () => focusWindow(w.id);
+      el.ontouchstart = () => focusWindow(w.id);
+
+      el.innerHTML = `
+        <div class="win-titlebar h-10 px-3 flex items-center justify-between bg-black/15 border-b border-white/10 shrink-0 cursor-move touch-none">
+          <div class="flex items-center gap-2 min-w-0 pointer-events-none">
+            <div class="w-4 h-4 shrink-0">${APPS[w.appId].svg}</div>
+            <span class="text-xs font-medium truncate">${w.title}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="minimizeWindow('${w.id}')" class="w-8 h-7 rounded hover:bg-white/15 flex items-center justify-center text-xs" title="Minimize">─</button>
+            <button onclick="toggleMaximize('${w.id}')" class="w-8 h-7 rounded hover:bg-white/15 flex items-center justify-center text-xs" title="Maximize / Restore">☐</button>
+            <button onclick="closeWindow('${w.id}')" class="w-8 h-7 rounded hover:bg-red-500 hover:text-white flex items-center justify-center text-xs" title="Close">✕</button>
+          </div>
+        </div>
+        <div id="${w.id}-body" class="flex-1 overflow-auto relative"></div>
+      `;
+
+      layer.appendChild(el);
+      setupWindowDrag(el, w);
+      mountAppContent(w);
+    }
+
+    function applyWindowRect(el, w) {
+      if (w.maximized) {
+        el.style.left = '0px';
+        el.style.top = '0px';
+        el.style.width = '100vw';
+        el.style.height = 'calc(100dvh - 52px)';
+        el.classList.remove('rounded-xl');
+      } else {
+        el.style.left = Math.max(0, w.x) + 'px';
+        el.style.top = Math.max(0, w.y) + 'px';
+        el.style.width = Math.min(w.w, window.innerWidth) + 'px';
+        el.style.height = Math.min(w.h, window.innerHeight - 52) + 'px';
+        el.classList.add('rounded-xl');
+      }
+    }
+
+    function setupWindowDrag(el, w) {
+      const bar = el.querySelector('.win-titlebar');
+      let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+      const onStart = (clientX, clientY, target) => {
+        if (target.closest('button') || w.maximized) return;
+        dragging = true;
+        startX = clientX;
+        startY = clientY;
+        origX = w.x;
+        origY = w.y;
+      };
+      const onMove = (clientX, clientY) => {
+        if (!dragging) return;
+        w.x = Math.max(-w.w + 80, Math.min(window.innerWidth - 80, origX + (clientX - startX)));
+        w.y = Math.max(0, Math.min(window.innerHeight - 92, origY + (clientY - startY)));
+        el.style.left = w.x + 'px';
+        el.style.top = w.y + 'px';
+      };
+      const onEnd = () => { dragging = false; };
+
+      bar.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY, e.target));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      bar.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY, e.target);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function focusWindow(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.zIndex = ++state.topZ;
+      state.activeWinId = id;
+      const el = document.getElementById(id);
+      if (el) el.style.zIndex = w.zIndex;
+      updateLearnHint(APPS[w.appId].hint);
+      renderTaskbarApps();
+    }
+
+    function minimizeWindow(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.minimized = true;
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+      renderTaskbarApps();
+    }
+
+    function restoreAndFocus(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.minimized = false;
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'flex';
+      focusWindow(id);
+    }
+
+    function toggleMaximize(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.maximized = !w.maximized;
+      const el = document.getElementById(id);
+      if (el) applyWindowRect(el, w);
+    }
+
+    function closeWindow(id) {
+      const idx = state.windows.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const w = state.windows[idx];
+      if (w.cleanup) w.cleanup();
+      state.windows.splice(idx, 1);
+      const el = document.getElementById(id);
+      if (el) el.remove();
+      state.activeWinId = state.windows.length ? state.windows[state.windows.length - 1].id : null;
+      renderTaskbarApps();
+    }
+
+    /* ============================================================
+       9. APPS IMPLEMENTATION
+       ============================================================ */
+    function mountAppContent(w) {
+      switch (w.appId) {
+        case 'explorer': mountExplorer(w); break;
+        case 'recycle': mountRecycleBin(w); break;
+        case 'settings': mountSettings(w); break;
+        case 'notepad': mountNotepad(w); break;
+        case 'cmd': mountCMD(w); break;
+        case 'taskmgr': mountTaskManager(w); break;
+        case 'calc': mountCalculator(w); break;
+        case 'paint': mountPaint(w); break;
+        case 'browser': mountBrowser(w); break;
+        case 'guide': renderGuideContent(w.id); break;
+      }
+    }
+
+    /* --- 9A. FILE EXPLORER --- */
+    function mountExplorer(w) {
+      w.currentPath = w.payload.path || 'Documents';
+      const body = document.getElementById(`${w.id}-body`);
+      const places = Object.keys(state.fs);
+
+      const render = () => {
+        const items = state.fs[w.currentPath] || [];
+        body.innerHTML = `
+          <div class="flex flex-col h-full text-xs">
+            <!-- Toolbar -->
+            <div class="flex flex-wrap items-center gap-1.5 p-2 bg-black/15 border-b border-white/10">
+              <button id="${w.id}-newfolder" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 font-medium">+ New Folder</button>
+              <button id="${w.id}-newfile" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-medium">+ New Text File</button>
+              <div class="flex-1 min-w-[120px] px-3 py-1.5 rounded-lg bg-black/25 border border-white/10 truncate opacity-80">This PC &gt; ${w.currentPath}</div>
+            </div>
+            <div class="flex flex-1 overflow-hidden">
+              <!-- Sidebar -->
+              <div class="w-32 sm:w-40 bg-black/10 border-r border-white/10 p-2 space-y-1 overflow-y-auto shrink-0">
+                <div class="text-[10px] uppercase opacity-50 px-2 mb-1">Quick Access</div>
+                ${places.map(p => `
+                  <button data-place="${p}" class="w-full text-left px-2.5 py-1.5 rounded-lg truncate transition ${p === w.currentPath ? 'bg-sky-500/25 text-sky-300 font-medium' : 'hover:bg-white/10'}">
+                    ${p.includes('Disk') ? '💽' : '📁'} ${p}
+                  </button>
+                `).join('')}
+              </div>
+              <!-- File List -->
+              <div class="flex-1 p-3 overflow-y-auto">
+                ${items.length === 0 ? `<div class="text-center opacity-50 py-10">এই ফোল্ডারটি খালি। উপরের "+ New Folder" বাটনে ক্লিক করে নতুন ফোল্ডার বানান।</div>` : `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${items.map((item, idx) => `
+                      <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition group">
+                        <button data-open="${idx}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                          <span class="text-xl">${item.type === 'folder' ? '📁' : '📄'}</span>
+                          <div class="min-w-0">
+                            <div class="font-medium truncate">${item.name}</div>
+                            <div class="text-[10px] opacity-55">${item.type === 'folder' ? 'File folder' : 'Text Document'}</div>
+                          </div>
+                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button data-ren="${idx}" class="p-1.5 rounded hover:bg-white/15" title="Rename">✏️</button>
+                          <button data-del="${idx}" class="p-1.5 rounded hover:bg-red-500/30 text-red-300" title="Delete">🗑️</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+
+        body.querySelectorAll('[data-place]').forEach(btn => {
+          btn.onclick = () => { w.currentPath = btn.dataset.place; render(); };
+        });
+
+        body.querySelector(`#${w.id}-newfolder`).onclick = async () => {
+          const name = await showModal({ title: 'New Folder', desc: `${w.currentPath}-এ নতুন ফোল্ডারের নাম:`, input: true, defaultValue: 'New Folder' });
+          if (name) {
+            state.fs[w.currentPath].push({ id: 'f_' + Date.now(), name, type: 'folder', items: [] });
+            saveState();
+            completeTask('newFolder', '১. আপনি File Explorer-এ একটি নতুন ফোল্ডার তৈরি করেছেন!');
+            render();
+          }
+        };
+
+        body.querySelector(`#${w.id}-newfile`).onclick = async () => {
+          const name = await showModal({ title: 'New Text File', desc: 'ফাইলের নাম লিখুন:', input: true, defaultValue: 'Note.txt' });
+          if (name) {
+            const fname = name.endsWith('.txt') ? name : name + '.txt';
+            state.fs[w.currentPath].push({ id: 'f_' + Date.now(), name: fname, type: 'file', content: '' });
+            saveState();
+            render();
+          }
+        };
+
+        body.querySelectorAll('[data-open]').forEach(btn => {
+          btn.onclick = () => {
+            const item = items[Number(btn.dataset.open)];
+            if (item.type === 'file') {
+              openApp('notepad', { title: item.name + ' - Notepad', file: item, folder: w.currentPath });
+            } else {
+              showToast('Folder Opened', `"${item.name}" ফোল্ডারটি খালি আছে।`);
+            }
+          };
+        });
+
+        body.querySelectorAll('[data-ren]').forEach(btn => {
+          btn.onclick = async () => {
+            const idx = Number(btn.dataset.ren);
+            const newName = await showModal({ title: 'Rename', desc: 'নতুন নাম লিখুন:', input: true, defaultValue: items[idx].name });
+            if (newName) {
+              items[idx].name = newName;
+              saveState();
+              render();
+            }
+          };
+        });
+
+        body.querySelectorAll('[data-del]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.del);
+            const [removed] = items.splice(idx, 1);
+            state.recycleBin.push({ ...removed, origin: w.currentPath });
+            saveState();
+            showToast('Moved to Recycle Bin', `"${removed.name}" Recycle Bin-এ পাঠানো হয়েছে।`);
+            render();
+          };
+        });
+      };
+      render();
+    }
+
+    /* --- 9B. RECYCLE BIN --- */
+    function mountRecycleBin(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        body.innerHTML = `
+          <div class="flex flex-col h-full text-xs">
+            <div class="flex items-center justify-between p-2.5 bg-black/15 border-b border-white/10">
+              <span class="font-medium opacity-80">Deleted Items (${state.recycleBin.length})</span>
+              <button id="${w.id}-empty" class="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-300 font-medium">Empty Recycle Bin</button>
+            </div>
+            <div class="flex-1 p-3 overflow-y-auto space-y-2">
+              ${state.recycleBin.length === 0 ? `<div class="text-center opacity-50 py-12">Recycle Bin খালি। File Explorer থেকে কোনো ফাইল ডিলিট করলে তা এখানে আসবে।</div>` :
+                state.recycleBin.map((item, idx) => `
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-lg">${item.type === 'folder' ? '📁' : '📄'}</span>
+                      <div class="min-w-0">
+                        <div class="font-medium truncate">${item.name}</div>
+                        <div class="text-[10px] opacity-55">Original location: ${item.origin}</div>
+                      </div>
+                    </div>
+                    <button data-restore="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 font-medium shrink-0">Restore</button>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelector(`#${w.id}-empty`).onclick = () => {
+          state.recycleBin = [];
+          saveState();
+          render();
+        };
+        body.querySelectorAll('[data-restore]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.restore);
+            const [item] = state.recycleBin.splice(idx, 1);
+            const target = state.fs[item.origin] ? item.origin : 'Documents';
+            state.fs[target].push(item);
+            saveState();
+            completeTask('recycleRestore', '৩. আপনি Recycle Bin থেকে ফাইল Restore করেছেন!');
+            showToast('Restored', `"${item.name}" আবার ${target}-এ ফিরে গেছে।`);
+            render();
+          };
+        });
+      };
+      render();
+    }
+
+    /* --- 9C. SETTINGS --- */
+    function mountSettings(w) {
+      w.activeTab = w.payload.tab || 'personalization';
+      const body = document.getElementById(`${w.id}-body`);
+      const tabs = [
+        { id: 'system', icon: '💻', name: 'System' },
+        { id: 'personalization', icon: '🎨', name: 'Personalization' },
+        { id: 'network', icon: '🌐', name: 'Network & internet' },
+        { id: 'bluetooth', icon: 'ᛒ', name: 'Bluetooth & devices' },
+        { id: 'apps', icon: '📦', name: 'Apps' },
+        { id: 'accounts', icon: '👤', name: 'Accounts' },
+        { id: 'time', icon: '🕒', name: 'Time & language' },
+        { id: 'privacy', icon: '🛡️', name: 'Privacy & security' },
+        { id: 'update', icon: '🔄', name: 'H₂O Update' }
+      ];
+
+      const wallpapers = [
+        { id: 'wp-bloom-blue', name: 'H₂O Bloom Blue' },
+        { id: 'wp-cyan-wave', name: 'Cyan Wave' },
+        { id: 'wp-dark-aqua', name: 'Dark Aqua' },
+        { id: 'wp-sunset-glass', name: 'Sunset Glass' },
+        { id: 'wp-mint-flow', name: 'Mint Light' }
+      ];
+
+      const render = () => {
+        let content = '';
+        if (w.activeTab === 'personalization') {
+          content = `
+            <h3 class="text-base font-semibold mb-1">Personalization</h3>
+            <p class="text-[11px] opacity-65 mb-4">বাংলায়: এখান থেকে ডেস্কটপের ওয়ালপেপার, ডার্ক/লাইট থিম এবং টাস্কবারের অবস্থান বদলানো যায়।</p>
+            <div class="mb-5">
+              <div class="text-xs font-medium mb-2">Choose Wallpaper</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                ${wallpapers.map(wp => `
+                  <button data-wp="${wp.id}" class="h-20 rounded-xl ${wp.id} p-2 flex items-end text-white text-[11px] font-medium shadow border-2 transition ${state.settings.wallpaper === wp.id ? 'border-sky-400 scale-[1.02]' : 'border-transparent opacity-85 hover:opacity-100'}">
+                    <span class="bg-black/45 px-2 py-0.5 rounded">${wp.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div><div class="font-medium">Color Mode</div><div class="text-[11px] opacity-60">Switch between Dark and Light mode</div></div>
+                <button id="${w.id}-theme" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white font-medium">${state.settings.theme === 'dark' ? 'Dark' : 'Light'}</button>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div><div class="font-medium">Taskbar Alignment</div><div class="text-[11px] opacity-60">Center (Win 11) or Left (Classic)</div></div>
+                <button id="${w.id}-align" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 font-medium capitalize">${state.settings.taskbarAlign}</button>
+              </div>
+            </div>
+          `;
+        } else if (w.activeTab === 'system') {
+          content = `
+            <h3 class="text-base font-semibold mb-1">System & About</h3>
+            <p class="text-[11px] opacity-65 mb-4">বাংলায়: আসল পিসির র‍্যাম, প্রসেসর ও উইন্ডোজ ভার্সন এখানে দেখা যায়।</p>
+            <div class="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2 mb-4">
+              <div class="flex justify-between"><span class="opacity-65">OS Name</span><span class="font-medium">H₂O OS 11 (Practice Edition)</span></div>
+              <div class="flex justify-between"><span class="opacity-65">Processor</span><span class="font-medium">H₂O Quantum Core i7 (Simulated)</span></div>
+              <div class="flex justify-between"><span class="opacity-65">Installed RAM</span><span class="font-medium">16.0 GB</span></div>
+              <div class="flex justify-between"><span class="opacity-65">System Type</span><span class="font-medium">64-bit operating system</span></div>
+            </div>
+            <button id="${w.id}-reset" class="px-4 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-300 font-medium">Reset Virtual Files & Progress</button>
+          `;
+        } else {
+          const descMap = {
+            network: 'এখান থেকে Wi-Fi কানেক্ট করা, হটস্পট ও ইন্টারনেট সেটিংস নিয়ন্ত্রণ করা হয়।',
+            bluetooth: 'এখান থেকে ব্লুটুথ হেডফোন, মাউস, কিবোর্ড ও প্রিন্টার যুক্ত করা হয়।',
+            apps: 'পিসিতে ইনস্টল করা সব সফটওয়্যার দেখা ও আনইনস্টল (Uninstall) করার জায়গা।',
+            accounts: 'পিসির ইউজার অ্যাকাউন্ট, পাসওয়ার্ড ও লক স্ক্রিন পিন সেট করা হয়।',
+            time: 'পিসির সময়, তারিখ, টাইম জোন এবং কীবোর্ডের ভাষা (যেমন বাংলা/ইংরেজি) ঠিক করা হয়।',
+            privacy: 'পিসির সিকিউরিটি, অ্যান্টিভাইরাস (Windows Security) ও প্রাইভেসি নিয়ন্ত্রণ।',
+            update: 'উইন্ডোজের নতুন সিকিউরিটি আপডেট ডাউনলোড ও ইনস্টল করার জায়গা। আপনার H₂O OS 11 সম্পূর্ণ আপ-টু-ডেট আছে!'
+          };
+          const current = tabs.find(t => t.id === w.activeTab);
+          content = `
+            <h3 class="text-base font-semibold mb-1">${current.icon} ${current.name}</h3>
+            <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs leading-relaxed mb-4">
+              <strong>বাংলায় ধারণা:</strong> ${descMap[w.activeTab]}
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+              <span>Status</span><span class="text-emerald-400 font-medium">Active & Configured ✓</span>
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="flex h-full text-xs">
+            <div class="w-36 sm:w-44 bg-black/15 border-r border-white/10 p-2 space-y-1 overflow-y-auto shrink-0">
+              ${tabs.map(t => `
+                <button data-tab="${t.id}" class="w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2 transition ${w.activeTab === t.id ? 'bg-sky-500/25 text-sky-300 font-medium' : 'hover:bg-white/10'}">
+                  <span>${t.icon}</span><span class="truncate">${t.name}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="flex-1 p-4 overflow-y-auto">${content}</div>
+          </div>
+        `;
+
+        body.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.onclick = () => { w.activeTab = btn.dataset.tab; render(); };
+        });
+        body.querySelectorAll('[data-wp]').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.wallpaper = btn.dataset.wp;
+            applySettings();
+            completeTask('changeWallpaper', '৪. আপনি Settings থেকে ওয়ালপেপার বদলেছেন!');
+            render();
+          };
+        });
+        const themeBtn = body.querySelector(`#${w.id}-theme`);
+        if (themeBtn) themeBtn.onclick = () => { toggleTheme(); render(); };
+        const alignBtn = body.querySelector(`#${w.id}-align`);
+        if (alignBtn) alignBtn.onclick = () => {
+          state.settings.taskbarAlign = state.settings.taskbarAlign === 'center' ? 'left' : 'center';
+          applySettings();
+          render();
+        };
+        const resetBtn = body.querySelector(`#${w.id}-reset`);
+        if (resetBtn) resetBtn.onclick = async () => {
+          const ok = await showModal({ title: 'Reset H₂O OS?', desc: 'সব ভার্চুয়াল ফাইল ও প্র্যাকটিস চেকলিস্ট রিসেট হয়ে যাবে।', confirmText: 'Reset' });
+          if (ok) {
+            localStorage.clear();
+            location.reload();
+          }
+        };
+      };
+      render();
+    }
+
+    /* --- 9D. NOTEPAD --- */
+    function mountNotepad(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let fontSize = 14;
+      let wordWrap = true;
+      const initialText = w.payload.file ? w.payload.file.content : '';
+      let fileName = w.payload.file ? w.payload.file.name : 'Untitled.txt';
+
+      body.innerHTML = `
+        <div class="flex flex-col h-full text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 bg-black/15 border-b border-white/10">
+            <button id="${w.id}-new" class="px-2.5 py-1 rounded hover:bg-white/15">New</button>
+            <button id="${w.id}-save" class="px-2.5 py-1 rounded bg-sky-500/25 hover:bg-sky-500/40 text-sky-300 font-medium">Save</button>
+            <button id="${w.id}-wrap" class="px-2.5 py-1 rounded hover:bg-white/15">Wrap: On</button>
+            <button id="${w.id}-fminus" class="px-2 py-1 rounded hover:bg-white/15">A-</button>
+            <button id="${w.id}-fplus" class="px-2 py-1 rounded hover:bg-white/15">A+</button>
+          </div>
+          <textarea id="${w.id}-ta" class="flex-1 w-full p-3 bg-transparent resize-none focus:outline-none font-mono leading-relaxed" style="font-size:${fontSize}px" placeholder="এখানে কিছু লিখুন এবং Save বাটনে ক্লিক করুন..."></textarea>
+          <div id="${w.id}-status" class="px-3 py-1 bg-black/15 border-t border-white/10 text-[11px] opacity-70 flex justify-between">
+            <span>File: ${fileName}</span>
+            <span id="${w.id}-counts">0 chars | 1 line</span>
+          </div>
+        </div>
+      `;
+
+      const ta = body.querySelector(`#${w.id}-ta`);
+      ta.value = initialText;
+
+      const updateCounts = () => {
+        const lines = ta.value.split('\n').length;
+        body.querySelector(`#${w.id}-counts`).textContent = `${ta.value.length} chars | ${lines} lines`;
+      };
+      ta.oninput = updateCounts;
+      updateCounts();
+
+      body.querySelector(`#${w.id}-new`).onclick = () => { ta.value = ''; fileName = 'Untitled.txt'; updateCounts(); };
+      body.querySelector(`#${w.id}-wrap`).onclick = (e) => {
+        wordWrap = !wordWrap;
+        ta.style.whiteSpace = wordWrap ? 'pre-wrap' : 'pre';
+        e.target.textContent = `Wrap: ${wordWrap ? 'On' : 'Off'}`;
+      };
+      body.querySelector(`#${w.id}-fminus`).onclick = () => { fontSize = Math.max(10, fontSize - 2); ta.style.fontSize = fontSize + 'px'; };
+      body.querySelector(`#${w.id}-fplus`).onclick = () => { fontSize = Math.min(28, fontSize + 2); ta.style.fontSize = fontSize + 'px'; };
+
+      body.querySelector(`#${w.id}-save`).onclick = async () => {
+        const name = await showModal({ title: 'Save to Documents', desc: 'ফাইলের নাম লিখুন:', input: true, defaultValue: fileName });
+        if (!name) return;
+        const fname = name.endsWith('.txt') ? name : name + '.txt';
+        fileName = fname;
+        const existing = state.fs['Documents'].find(f => f.name === fname);
+        if (existing) existing.content = ta.value;
+        else state.fs['Documents'].push({ id: 'f_' + Date.now(), name: fname, type: 'file', content: ta.value });
+        saveState();
+        completeTask('notepadSave', '২. আপনি Notepad-এ লিখে ফাইল সেভ করেছেন!');
+        showToast('Saved', `"${fname}" Documents ফোল্ডারে সেভ হয়েছে।`);
+      };
+    }
+
+    /* --- 9E. COMMAND PROMPT (CMD) --- */
+    function mountCMD(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `
+        <div id="${w.id}-term" class="h-full bg-[#0c0c0c] text-slate-200 font-mono text-xs p-3 overflow-y-auto flex flex-col">
+          <div id="${w.id}-out" class="space-y-1 whitespace-pre-wrap selectable">H₂O OS [Version 11.0.22621]
+(c) H₂O Corporation. All rights reserved.
+Type 'help' to see available commands. (যেমন: dir, ver, ipconfig, cls)
+</div>
+          <div class="flex items-center gap-1.5 mt-2">
+            <span class="text-sky-400 shrink-0">C:\\Users\\H2O&gt;</span>
+            <input id="${w.id}-in" type="text" class="flex-1 bg-transparent focus:outline-none text-white" autocomplete="off" />
+          </div>
+        </div>
+      `;
+
+      const out = body.querySelector(`#${w.id}-out`);
+      const inp = body.querySelector(`#${w.id}-in`);
+      const term = body.querySelector(`#${w.id}-term`);
+      term.onclick = () => inp.focus();
+      setTimeout(() => inp.focus(), 50);
+
+      const print = (txt) => {
+        const div = document.createElement('div');
+        div.textContent = txt;
+        out.appendChild(div);
+        term.scrollTop = term.scrollHeight;
+      };
+
+      inp.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        const raw = inp.value.trim();
+        inp.value = '';
+        print(`C:\\Users\\H2O> ${raw}`);
+        if (!raw) return;
+        const [cmd, ...args] = raw.split(' ');
+        const c = cmd.toLowerCase();
+
+        if (c === 'help') {
+          print('Available commands:\n  help        - Show this help list\n  dir         - List files in Documents\n  cls         - Clear screen\n  ver         - Show H2O OS version\n  date / time - Show current date or time\n  whoami      - Show current user\n  echo [text] - Print text\n  mkdir [dir] - Create folder in Documents\n  ipconfig    - Show network info\n  systeminfo  - Show PC specs\n  color       - Toggle matrix green text\n  exit        - Close Command Prompt');
+        } else if (c === 'dir') {
+          const list = state.fs['Documents'].map(f => `${f.type === 'folder' ? '<DIR>  ' : '       '} ${f.name}`).join('\n');
+          print(` Directory of C:\\Users\\H2O\\Documents\n\n${list || ' (Empty)'}`);
+          completeTask('cmdDir', '৫. আপনি CMD-তে dir কমান্ড চালিয়েছেন!');
+        } else if (c === 'cls') {
+          out.innerHTML = '';
+        } else if (c === 'ver') {
+          print('H₂O OS [Version 11.0.22621.H2O]');
+        } else if (c === 'date') {
+          print('Current date: ' + new Date().toLocaleDateString());
+        } else if (c === 'time') {
+          print('Current time: ' + new Date().toLocaleTimeString());
+        } else if (c === 'whoami') {
+          print('h2o-pc\\h2o_user');
+        } else if (c === 'echo') {
+          print(args.join(' '));
+        } else if (c === 'mkdir') {
+          if (!args[0]) print('Usage: mkdir FolderName');
+          else {
+            state.fs['Documents'].push({ id: 'f_' + Date.now(), name: args[0], type: 'folder', items: [] });
+            saveState();
+            completeTask('newFolder', '১. আপনি একটি নতুন ফোল্ডার তৈরি করেছেন!');
+            print(`Folder "${args[0]}" created in Documents.`);
+          }
+        } else if (c === 'ipconfig') {
+          print('H₂O Wireless LAN adapter Wi-Fi:\n   IPv4 Address. . . . . : 192.168.1.104\n   Subnet Mask . . . . . : 255.255.255.0\n   Default Gateway . . . : 192.168.1.1');
+        } else if (c === 'systeminfo') {
+          print('Host Name: H2O-PC\nOS Name: H2O OS 11 Pro\nProcessor: H2O Quantum i7\nTotal Physical Memory: 16,384 MB');
+        } else if (c === 'color') {
+          term.classList.toggle('text-emerald-400');
+          print('Terminal color toggled.');
+        } else if (c === 'exit') {
+          closeWindow(w.id);
+        } else {
+          print(`'${cmd}' is not recognized as an internal or external command. Type 'help'.`);
+        }
+      };
+    }
+
+    /* --- 9F. TASK MANAGER --- */
+    function mountTaskManager(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let tab = 'processes';
+      let cpuHistory = Array(30).fill(20);
+
+      const render = () => {
+        if (tab === 'processes') {
+          const rows = [
+            { name: 'H₂O System', cpu: (2 + Math.random() * 4).toFixed(1), mem: '420 MB', winId: null },
+            { name: 'Desktop Window Manager', cpu: (1 + Math.random() * 3).toFixed(1), mem: '185 MB', winId: null },
+            ...state.windows.map(win => ({
+              name: win.title,
+              cpu: (3 + Math.random() * 14).toFixed(1),
+              mem: Math.floor(60 + Math.random() * 140) + ' MB',
+              winId: win.id
+            }))
+          ];
+          body.innerHTML = `
+            <div class="flex flex-col h-full text-xs">
+              <div class="flex gap-2 p-2 bg-black/15 border-b border-white/10">
+                <button data-tmtab="processes" class="px-3 py-1.5 rounded-lg bg-sky-500/25 text-sky-300 font-medium">Processes</button>
+                <button data-tmtab="performance" class="px-3 py-1.5 rounded-lg hover:bg-white/10">Performance</button>
+              </div>
+              <div class="flex-1 overflow-y-auto p-2">
+                <table class="w-full text-left border-collapse">
+                  <thead><tr class="opacity-60 border-b border-white/10"><th class="p-2">Name</th><th class="p-2">CPU</th><th class="p-2">Memory</th><th class="p-2 text-right">Action</th></tr></thead>
+                  <tbody>
+                    ${rows.map(r => `
+                      <tr class="border-b border-white/5 hover:bg-white/5">
+                        <td class="p-2 font-medium">${r.name}</td>
+                        <td class="p-2 text-sky-300">${r.cpu}%</td>
+                        <td class="p-2">${r.mem}</td>
+                        <td class="p-2 text-right">${r.winId ? `<button data-end="${r.winId}" class="px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/40 text-red-300">End task</button>` : `<span class="opacity-40">System</span>`}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="flex flex-col h-full text-xs">
+              <div class="flex gap-2 p-2 bg-black/15 border-b border-white/10">
+                <button data-tmtab="processes" class="px-3 py-1.5 rounded-lg hover:bg-white/10">Processes</button>
+                <button data-tmtab="performance" class="px-3 py-1.5 rounded-lg bg-sky-500/25 text-sky-300 font-medium">Performance</button>
+              </div>
+              <div class="p-4 flex-1 flex flex-col">
+                <div class="flex justify-between mb-2">
+                  <span class="font-semibold text-sm">CPU Utilization</span>
+                  <span id="${w.id}-cpupct" class="text-sky-400 font-bold text-sm">${cpuHistory[cpuHistory.length - 1]}%</span>
+                </div>
+                <canvas id="${w.id}-canvas" class="w-full h-44 rounded-xl bg-black/30 border border-white/10"></canvas>
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10"><div class="opacity-60">Memory</div><div class="text-sm font-semibold mt-0.5">5.4 / 16.0 GB (34%)</div></div>
+                  <div class="p-3 rounded-xl bg-white/5 border border-white/10"><div class="opacity-60">Speed</div><div class="text-sm font-semibold mt-0.5">3.40 GHz</div></div>
+                </div>
+              </div>
+            </div>
+          `;
+          drawGraph();
+        }
+
+        body.querySelectorAll('[data-tmtab]').forEach(b => b.onclick = () => { tab = b.dataset.tmtab; render(); });
+        body.querySelectorAll('[data-end]').forEach(b => b.onclick = () => { closeWindow(b.dataset.end); render(); });
+      };
+
+      const drawGraph = () => {
+        const cvs = body.querySelector(`#${w.id}-canvas`);
+        if (!cvs) return;
+        cvs.width = cvs.clientWidth || 300;
+        cvs.height = cvs.clientHeight || 160;
+        const ctx = cvs.getContext('2d');
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        cpuHistory.forEach((v, i) => {
+          const x = (i / (cpuHistory.length - 1)) * cvs.width;
+          const y = cvs.height - (v / 100) * cvs.height;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      const timer = setInterval(() => {
+        const next = Math.max(8, Math.min(88, Math.round(cpuHistory[cpuHistory.length - 1] + (Math.random() * 16 - 8))));
+        cpuHistory.push(next);
+        cpuHistory.shift();
+        if (tab === 'performance') {
+          const pct = body.querySelector(`#${w.id}-cpupct`);
+          if (pct) pct.textContent = next + '%';
+          drawGraph();
+        }
+      }, 1000);
+
+      w.cleanup = () => clearInterval(timer);
+      render();
+    }
+
+    /* --- 9G. CALCULATOR --- */
+    function mountCalculator(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let expr = '';
+      const btns = ['C', '⌫', '%', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '='];
+
+      body.innerHTML = `
+        <div class="flex flex-col h-full p-3 select-none">
+          <div id="${w.id}-disp" class="h-20 rounded-xl bg-black/25 border border-white/10 px-4 flex items-center justify-end text-2xl font-semibold overflow-x-auto mb-3">0</div>
+          <div class="grid grid-cols-4 gap-2 flex-1">
+            ${btns.map(b => `
+              <button data-c="${b}" class="rounded-xl text-base font-medium transition active:scale-95 ${
+                b === '=' ? 'col-span-2 bg-sky-500 hover:bg-sky-400 text-white' :
+                ['/', '*', '-', '+'].includes(b) ? 'bg-sky-500/20 hover:bg-sky-500/35 text-sky-300' :
+                'bg-white/10 hover:bg-white/20'
+              }">${b}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      const disp = body.querySelector(`#${w.id}-disp`);
+      body.querySelectorAll('[data-c]').forEach(btn => {
+        btn.onclick = () => {
+          const v = btn.dataset.c;
+          if (v === 'C') expr = '';
+          else if (v === '⌫') expr = expr.slice(0, -1);
+          else if (v === '=') {
+            try { expr = String(Function('"use strict";return (' + (expr || '0') + ')')()); }
+            catch { expr = 'Error'; }
+          } else {
+            if (expr === 'Error') expr = '';
+            expr += v;
+          }
+          disp.textContent = expr || '0';
+        };
+      });
+    }
+
+    /* --- 9H. PAINT --- */
+    function mountPaint(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let color = '#38bdf8', size = 5, drawing = false;
+      const colors = ['#38bdf8', '#ef4444', '#22c55e', '#facc15', '#ec4899', '#ffffff', '#000000'];
+
+      body.innerHTML = `
+        <div class="flex flex-col h-full text-xs">
+          <div class="flex flex-wrap items-center gap-2 p-2 bg-black/15 border-b border-white/10">
+            <div class="flex items-center gap-1.5">
+              ${colors.map(c => `<button data-col="${c}" class="w-6 h-6 rounded-full border-2 border-white/40" style="background:${c}"></button>`).join('')}
+            </div>
+            <input id="${w.id}-sz" type="range" min="2" max="24" value="5" class="w-20 accent-sky-400" />
+            <button id="${w.id}-clr" class="ml-auto px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-300">Clear</button>
+          </div>
+          <div class="flex-1 bg-white relative overflow-hidden">
+            <canvas id="${w.id}-cvs" class="w-full h-full touch-none cursor-crosshair"></canvas>
+          </div>
+        </div>
+      `;
+
+      const cvs = body.querySelector(`#${w.id}-cvs`);
+      const ctx = cvs.getContext('2d');
+      const resize = () => {
+        cvs.width = cvs.parentElement.clientWidth || 400;
+        cvs.height = cvs.parentElement.clientHeight || 300;
+      };
+      setTimeout(resize, 50);
+
+      const getPos = (e) => {
+        const rect = cvs.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      };
+      const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = (e) => {
+        if (!drawing) return;
+        const p = getPos(e);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = size;
+        ctx.lineCap = 'round';
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => { drawing = false; };
+
+      cvs.addEventListener('mousedown', start);
+      cvs.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      cvs.addEventListener('touchstart', start, { passive: true });
+      cvs.addEventListener('touchmove', move, { passive: true });
+      window.addEventListener('touchend', end);
+
+      body.querySelectorAll('[data-col]').forEach(b => b.onclick = () => color = b.dataset.col);
+      body.querySelector(`#${w.id}-sz`).oninput = (e) => size = Number(e.target.value);
+      body.querySelector(`#${w.id}-clr`).onclick = () => ctx.clearRect(0, 0, cvs.width, cvs.height);
+    }
+
+    /* --- 9I. H2O BROWSER --- */
+    function mountBrowser(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const pages = {
+        'h2o://start': `
+          <div class="text-center py-8 px-4">
+            <div class="text-4xl font-bold text-sky-400 mb-2">H₂O Browser</div>
+            <p class="text-xs opacity-75 mb-6">অফলাইন লার্নিং ব্রাউজার — নিচের যেকোনো পেজে ক্লিক করে পিসি সম্পর্কে শিখুন</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto text-left">
+              <button data-go="h2o://shortcuts" class="p-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">
+                <div class="font-semibold text-sky-300">⌨️ Windows Shortcuts</div>
+                <div class="text-[11px] opacity-70 mt-1">কীবোর্ডের দরকারি শর্টকাটসমূহ (বাংলায়)</div>
+              </button>
+              <button data-go="h2o://extensions" class="p-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">
+                <div class="font-semibold text-amber-300">📁 File Extensions</div>
+                <div class="text-[11px] opacity-70 mt-1">.exe, .txt, .pdf, .zip কী কাজে লাগে?</div>
+              </button>
+            </div>
+          </div>
+        `,
+        'h2o://shortcuts': `
+          <div class="p-5 space-y-2 text-xs">
+            <h3 class="text-base font-bold text-sky-400 mb-3">⌨️ দরকারি Windows 11 কীবোর্ড শর্টকাট</h3>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Ctrl + C / Ctrl + V</b><span>কপি (Copy) ও পেস্ট (Paste)</span></div>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Ctrl + Z</b><span>আগের অবস্থায় ফেরা (Undo)</span></div>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Alt + Tab</b><span>এক অ্যাপ থেকে অন্য অ্যাপে যাওয়া</span></div>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Win + E</b><span>File Explorer খোলা</span></div>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Win + D</b><span>সব মিনিমাইজ করে Desktop দেখা</span></div>
+            <div class="p-2.5 rounded-lg bg-white/5 flex justify-between"><b>Ctrl + Shift + Esc</b><span>Task Manager খোলা</span></div>
+          </div>
+        `,
+        'h2o://extensions': `
+          <div class="p-5 space-y-2 text-xs">
+            <h3 class="text-base font-bold text-amber-400 mb-3">📁 পিসির ফাইল এক্সটেনশন পরিচিতি</h3>
+            <div class="p-2.5 rounded-lg bg-white/5"><b>.exe</b> — সফটওয়্যার বা অ্যাপ ইনস্টল ও চালানোর ফাইল।</div>
+            <div class="p-2.5 rounded-lg bg-white/5"><b>.txt / .docx</b> — সাধারণ লেখা বা মাইক্রোসফট ওয়ার্ড ডকুমেন্ট।</div>
+            <div class="p-2.5 rounded-lg bg-white/5"><b>.pdf</b> — বই বা অফিসিয়াল ডকুমেন্ট পড়ার ফাইল।</div>
+            <div class="p-2.5 rounded-lg bg-white/5"><b>.zip / .rar</b> — অনেকগুলো ফাইল একসাথে ছোট করে রাখা (Compressed)।</div>
+            <div class="p-2.5 rounded-lg bg-white/5"><b>.jpg / .png</b> — ছবির ফাইল।</div>
+          </div>
+        `
+      };
+
+      const go = (url) => {
+        body.innerHTML = `
+          <div class="flex flex-col h-full text-xs">
+            <div class="flex items-center gap-2 p-2 bg-black/20 border-b border-white/10">
+              <button data-go="h2o://start" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20">🏠</button>
+              <div class="flex-1 px-3 py-1.5 rounded-full bg-black/30 border border-white/10 font-mono text-[11px] text-sky-300 truncate">${url}</div>
+            </div>
+            <div class="flex-1 overflow-y-auto">${pages[url] || pages['h2o://start']}</div>
+          </div>
+        `;
+        body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+      };
+      go('h2o://start');
+    }
+
+    /* --- 9J. H2O GUIDE (বাংলা গাইড + প্র্যাকটিস চেকলিস্ট) --- */
+    function renderGuideContent(winId) {
+      const body = document.getElementById(`${winId}-body`);
+      if (!body) return;
+      const tasks = [
+        { k: 'newFolder', t: '১. File Explorer বা Desktop থেকে একটি নতুন ফোল্ডার বানাও' },
+        { k: 'notepadSave', t: '২. Notepad-এ কিছু লিখে Save বাটনে ক্লিক করে সেভ করো' },
+        { k: 'recycleRestore', t: '৩. File Explorer থেকে একটি ফাইল ডিলিট করে Recycle Bin থেকে Restore করো' },
+        { k: 'changeWallpaper', t: '৪. Settings > Personalization থেকে ওয়ালপেপার বদলাও' },
+        { k: 'cmdDir', t: '৫. Terminal (CMD) খুলে dir লিখে Enter চাপো' }
+      ];
+      const doneCount = tasks.filter(x => state.checklist[x.k]).length;
+      const pct = Math.round((doneCount / tasks.length) * 100);
+
+      body.innerHTML = `
+        <div class="p-4 sm:p-5 space-y-5 text-xs sm:text-sm leading-relaxed">
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-sky-500/20 to-blue-600/20 border border-sky-400/30">
+            <h2 class="text-base sm:text-lg font-bold text-sky-300 mb-1">💧 H₂O OS 11 — বাংলা গাইড</h2>
+            <p class="text-xs opacity-85">ফোনে থেকেই উইন্ডোজ ১১-এর মূল বিষয়গুলো হাতে-কলমে শিখুন। প্রতিটি কাজ শেষ করলে নিচের চেকলিস্ট অটোমেটিক টিক (✓) হয়ে যাবে!</p>
+          </div>
+
+          <!-- Interactive Checklist -->
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-semibold text-sky-300">🎯 প্র্যাকটিস চেকলিস্ট</span>
+              <span class="text-xs font-bold">${doneCount}/${tasks.length} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden mb-3">
+              <div class="h-full bg-sky-400 transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+            <div class="space-y-2 text-xs">
+              ${tasks.map(t => `
+                <div class="flex items-center gap-2.5 p-2 rounded-lg ${state.checklist[t.k] ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/5'}">
+                  <span class="text-base">${state.checklist[t.k] ? '✅' : '⬜'}</span>
+                  <span class="${state.checklist[t.k] ? 'line-through opacity-80' : ''}">${t.t}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Core Concepts -->
+          <div class="space-y-2.5 text-xs">
+            <h3 class="font-semibold text-sm text-sky-300">📚 উইন্ডোজ ১১-এর কোথায় কী থাকে?</h3>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10"><b>🖥️ Desktop:</b> পিসি অন করলেই যে মূল স্ক্রিন দেখা যায়। এখানে দরকারি অ্যাপ ও ফাইল থাকে। খালি জায়গায় চেপে ধরলে (বা রাইট-ক্লিক করলে) Context Menu আসে।</div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10"><b>📊 Taskbar:</b> একদম নিচের বার। এর মাঝখানে Start বাটন, Search ও খোলা অ্যাপগুলো থাকে। ডানদিকে থাকে Wi-Fi, ভলিউম, ব্যাটারি ও ঘড়ি।</div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10"><b>📁 File Explorer (This PC):</b> পিসির সব ফাইল, ফোল্ডার ও হার্ডডিস্ক ড্রাইভ (C:, D:) এখান থেকে পরিচালনা করা হয়।</div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10"><b>⚙️ Settings & Task Manager:</b> Settings থেকে পিসি কাস্টমাইজ করা হয় আর Task Manager দিয়ে কোন অ্যাপ কত CPU/RAM নিচ্ছে তা দেখা ও বন্ধ করা যায়।</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       10. KEYBOARD SHORTCUTS & INITIALIZATION
+       ============================================================ */
+    document.addEventListener('keydown', (e) => {
+      const ls = document.getElementById('lock-screen');
+      if (!ls.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === ' ') unlockOS();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeAllFlyouts();
+        document.getElementById('task-view').classList.add('hidden');
+      }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'escape') {
+        e.preventDefault();
+        openApp('taskmgr');
+      }
+      if (e.altKey && e.key === 'F4' && state.activeWinId) {
+        e.preventDefault();
+        closeWindow(state.activeWinId);
+      }
+    });
+
+    // Boot
+    applySettings();
+    renderDesktopIcons();
+    renderStartMenu();
+    renderTaskbarApps();
+  </script>
+</body>
+</html>
