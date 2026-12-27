@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>H₂O OS 11 — Windows 11 &amp; Office Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-acrylic: rgba(26, 30, 38, 0.84);
+      --bg-win: rgba(24, 28, 35, 0.96);
+      --bg-panel: rgba(34, 39, 49, 0.92);
+      --bg-card: rgba(255, 255, 255, 0.06);
+      --bg-hover: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --excel: #107C41;
+      --word: #185ABD;
+      --ppt: #C43E1C;
+      --taskbar-h: 42px;
+    }
+    html:not(.dark) {
+      --bg-acrylic: rgba(242, 246, 252, 0.86);
+      --bg-win: rgba(249, 250, 252, 0.97);
+      --bg-panel: rgba(235, 240, 248, 0.95);
+      --bg-card: rgba(15, 23, 42, 0.05);
+      --bg-hover: rgba(15, 23, 42, 0.09);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden;
+      background: #020617; color: var(--text);
+      font-family: 'Segoe UI', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
+      font-size: 13px; user-select: none;
+    }
+    input, textarea, [contenteditable="true"], .selectable { user-select: text; }
+
+    /* ================= ROTATABLE OS STAGE ================= */
+    #os-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+    #os-stage.rot-90 {
+      width: 100dvh;
+      height: 100vw;
+      top: 50%; left: 50%; right: auto; bottom: auto;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+    #os-stage.rot-270 {
+      width: 100dvh;
+      height: 100vw;
+      top: 50%; left: 50%; right: auto; bottom: auto;
+      transform: translate(-50%, -50%) rotate(270deg);
+    }
+
+    /* Wallpapers */
+    .wp-bloom {
+      background:
+        radial-gradient(circle at 52% 48%, rgba(56,189,248,0.85) 0%, rgba(14,165,233,0.45) 28%, rgba(3,105,161,0.22) 50%, transparent 72%),
+        radial-gradient(circle at 34% 62%, rgba(125,211,252,0.5) 0%, transparent 45%),
+        radial-gradient(circle at 70% 34%, rgba(99,102,241,0.5) 0%, transparent 50%),
+        linear-gradient(135deg, #061326 0%, #0a2547 50%, #071933 100%);
+    }
+    .wp-cyan {
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(6,182,212,0.7) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 20%, rgba(59,130,246,0.65) 0%, transparent 55%),
+        linear-gradient(160deg, #042f2e 0%, #0f172a 55%, #1e1b4b 100%);
+    }
+    .wp-aqua {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(14,165,233,0.35) 0%, transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(16,185,129,0.25) 0%, transparent 50%),
+        linear-gradient(180deg, #020617 0%, #0f172a 100%);
+    }
+    .wp-sunset {
+      background:
+        radial-gradient(circle at 30% 35%, rgba(244,114,182,0.65) 0%, transparent 50%),
+        radial-gradient(circle at 75% 65%, rgba(251,146,60,0.65) 0%, transparent 55%),
+        linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #7c2d12 100%);
+    }
+    .wp-mint {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(45,212,191,0.65) 0%, rgba(14,165,233,0.35) 45%, transparent 70%),
+        linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #ccfbf1 100%);
+    }
+
+    /* Glass & Utility */
+    .acrylic {
+      background: var(--bg-acrylic);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border: none; border-radius: 6px; padding: 5px 10px;
+      background: var(--bg-card); color: var(--text);
+      font: inherit; font-size: 12px; cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--accent-dark); color: #fff; font-weight: 500; }
+    .btn-primary:hover { background: var(--accent); color: #020617; }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.4); color: #fff; }
+    .hidden { display: none !important; }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
+
+    /* Overlays inside stage */
+    #night-overlay {
+      pointer-events: none; position: absolute; inset: 0; z-index: 9990;
+      background: rgba(255, 145, 30, 0.25); mix-blend-mode: multiply;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    #bright-overlay {
+      pointer-events: none; position: absolute; inset: 0; z-index: 9991;
+      background: #000; opacity: 0; transition: opacity 0.15s;
+    }
+
+    /* ================= LOCK SCREEN ================= */
+    #lock-screen {
+      position: absolute; inset: 0; z-index: 8000;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 28px 20px; background: rgba(2, 6, 23, 0.45);
+      backdrop-filter: blur(16px); color: #fff; transition: opacity 0.28s;
+    }
+    .lock-top-bar { width: 100%; display: flex; justify-content: flex-end; gap: 8px; }
+    .lock-clock { text-align: center; }
+    .lock-time { font-size: clamp(44px, 9vw, 68px); font-weight: 600; line-height: 1; letter-spacing: -1px; }
+    .lock-date { font-size: 16px; color: #bae6fd; margin-top: 6px; }
+    .lock-user { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .lock-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    }
+
+    /* ================= LEARN BANNER ================= */
+    #learn-banner {
+      position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+      z-index: 4200; max-width: 92%; display: flex; align-items: center; gap: 8px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .learn-badge {
+      background: var(--accent-dark); color: #fff; font-weight: 600;
+      font-size: 10px; padding: 2px 7px; border-radius: 99px; white-space: nowrap;
+    }
+    #learn-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 66vw; }
+
+    /* ================= DESKTOP ================= */
+    #desktop {
+      position: relative; width: 100%; height: calc(100% - var(--taskbar-h)); overflow: hidden;
+    }
+    #desktop-icons {
+      padding: 36px 10px 10px; height: 100%; width: fit-content;
+      display: grid; grid-auto-flow: column;
+      grid-template-rows: repeat(auto-fill, 82px);
+      grid-auto-columns: 78px; gap: 4px; align-content: start;
+    }
+    .desk-icon {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 76px; height: 78px; padding: 4px; border-radius: 8px; border: none;
+      background: transparent; color: #fff; cursor: pointer; transition: 0.14s;
+    }
+    .desk-icon:hover { background: rgba(255,255,255,0.16); }
+    .desk-icon:active { transform: scale(0.94); }
+    .desk-icon-svg { width: 38px; height: 38px; margin-bottom: 4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
+    .desk-icon-lbl {
+      font-size: 10.5px; line-height: 1.15; text-align: center; font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 2px #000;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* ================= WINDOWS ================= */
+    #windows-layer { position: absolute; inset: 0; pointer-events: none; }
+    .os-win {
+      position: absolute; display: flex; flex-direction: column;
+      background: var(--bg-win); border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: 0 18px 48px rgba(0,0,0,0.5);
+      overflow: hidden; pointer-events: auto;
+      animation: winPop 0.15s ease-out;
+    }
+    .os-win.maximized { border-radius: 0; border-width: 0; }
+    @keyframes winPop {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .win-bar {
+      height: 34px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(0,0,0,0.22); border-bottom: 1px solid var(--border);
+      cursor: move; touch-action: none; flex-shrink: 0;
+    }
+    .win-title { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; min-width: 0; pointer-events: none; }
+    .win-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .win-controls { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .win-ctrl {
+      width: 28px; height: 24px; border: none; border-radius: 5px;
+      background: transparent; color: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .win-ctrl:hover { background: var(--bg-hover); }
+    .win-ctrl.close:hover { background: #e11d48; color: #fff; }
+    .win-body { flex: 1; overflow: auto; position: relative; display: flex; flex-direction: column; }
+
+    /* ================= TASKBAR ================= */
+    #taskbar {
+      position: absolute; bottom: 0; left: 0; right: 0; height: var(--taskbar-h);
+      z-index: 5000; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; border-left: 0; border-right: 0; border-bottom: 0;
+    }
+    #tb-left { display: flex; align-items: center; gap: 4px; min-width: 72px; }
+    #tb-center { display: flex; align-items: center; gap: 3px; overflow-x: auto; max-width: 60%; scrollbar-width: none; }
+    #tb-center::-webkit-scrollbar { display: none; }
+    #tb-right { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .tb-btn {
+      position: relative; width: 34px; height: 32px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.14s;
+    }
+    .tb-btn:hover { background: var(--bg-hover); }
+    .tb-btn.active { background: rgba(56, 189, 248, 0.22); }
+    .tb-dot {
+      position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+      height: 3px; border-radius: 99px; background: var(--text-muted); width: 6px; transition: 0.2s;
+    }
+    .tb-btn.active .tb-dot { width: 14px; background: var(--accent); }
+    .tb-pill {
+      height: 30px; padding: 0 7px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; gap: 5px; font-size: 11px;
+    }
+    .tb-pill:hover { background: var(--bg-hover); }
+
+    /* ================= FLYOUTS ================= */
+    .flyout {
+      position: absolute; bottom: calc(var(--taskbar-h) + 8px); z-index: 5500;
+      border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+      animation: slideUp 0.16s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #start-menu {
+      left: 50%; transform: translateX(-50%);
+      width: min(94%, 500px); max-height: calc(100% - 64px);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #quick-settings { right: 8px; width: min(92%, 310px); padding: 14px; }
+    #context-menu {
+      position: absolute; z-index: 6500; width: 205px; padding: 5px;
+      border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+    }
+    .ctx-item {
+      width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+      border: none; border-radius: 6px; background: transparent; color: var(--text);
+      font-size: 12px; cursor: pointer; text-align: left;
+    }
+    .ctx-item:hover { background: var(--bg-hover); }
+    .ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* ================= EXCEL STYLES ================= */
+    .excel-ribbon-tabs { display: flex; gap: 2px; background: var(--excel); color: #fff; padding: 4px 8px 0; }
+    .excel-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.85);
+      padding: 5px 11px; border-radius: 5px 5px 0 0; font-size: 11.5px; cursor: pointer;
+    }
+    .excel-tab.active { background: var(--bg-panel); color: var(--text); font-weight: 600; }
+    .ribbon-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding: 6px 8px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    }
+    .excel-formula-bar {
+      display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+      background: var(--bg-win); border-bottom: 1px solid var(--border);
+    }
+    .excel-grid-wrap { flex: 1; overflow: auto; background: #fff; color: #0f172a; }
+    .excel-table { border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+    .excel-table th {
+      position: sticky; background: #f1f5f9; color: #334155; font-weight: 600;
+      border: 1px solid #cbd5e1; padding: 3px 6px; font-size: 11px; text-align: center;
+    }
+    .excel-table thead th { top: 0; z-index: 3; min-width: 84px; }
+    .excel-table tbody th { left: 0; z-index: 2; width: 34px; min-width: 34px; }
+    .excel-table thead th:first-child { left: 0; z-index: 4; width: 34px; min-width: 34px; }
+    .excel-cell {
+      border: 1px solid #e2e8f0; padding: 3px 6px; height: 24px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: cell; position: relative;
+    }
+    .excel-cell.selected {
+      outline: 2px solid var(--excel); outline-offset: -2px; z-index: 1;
+    }
+    .excel-cell.selected::after {
+      content: ''; position: absolute; right: -2px; bottom: -2px;
+      width: 6px; height: 6px; background: var(--excel);
+    }
+
+    /* ================= WORD STYLES ================= */
+    .word-ribbon-tabs { display: flex; gap: 2px; background: var(--word); color: #fff; padding: 4px 8px 0; }
+    .word-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.85);
+      padding: 5px 11px; border-radius: 5px 5px 0 0; font-size: 11.5px; cursor: pointer;
+    }
+    .word-tab.active { background: var(--bg-panel); color: var(--text); font-weight: 600; }
+    .word-workspace {
+      flex: 1; overflow: auto; background: #cbd5e1; padding: 18px 12px;
+      display: flex; justify-content: center; align-items: flex-start;
+    }
+    html.dark .word-workspace { background: #1e293b; }
+    .word-page {
+      background: #ffffff; color: #0f172a; box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+      min-height: 760px; width: 640px; max-width: 100%; padding: 44px;
+      outline: none; line-height: 1.55; font-size: 14px; transform-origin: top center;
+    }
+    .word-page.landscape { width: 840px; min-height: 540px; }
+    .word-page table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+    .word-page td, .word-page th { border: 1px solid #94a3b8; padding: 6px; min-width: 50px; }
+
+    /* ================= MODAL & TOASTS ================= */
+    #modal-backdrop {
+      position: absolute; inset: 0; z-index: 9000;
+      background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    #toast-box {
+      position: absolute; top: 40px; right: 12px; z-index: 8500;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .toast {
+      padding: 9px 12px; border-radius: 10px; max-width: 270px;
+      border-left: 4px solid var(--accent); pointer-events: auto;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45); animation: winPop 0.16s ease-out;
+    }
+
+    /* ================= POWER & SLIDESHOW ================= */
+    #power-screen, #slideshow-screen {
+      position: absolute; inset: 0; z-index: 9500;
+      background: #020617; color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid rgba(56,189,248,0.25); border-top-color: #38bdf8;
+      animation: spin 0.9s linear infinite; margin-bottom: 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- ================= ROTATABLE OS STAGE ================= -->
+  <div id="os-stage" class="wp-bloom">
+    <div id="night-overlay"></div>
+    <div id="bright-overlay"></div>
+
+    <!-- LOCK SCREEN -->
+    <div id="lock-screen">
+      <div class="lock-top-bar">
+        <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff" onclick="cycleRotation()" title="Rotate Display">🔄 Rotate Landscape (আড়াআড়ি)</button>
+        <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff" onclick="enterFullscreenLandscape()">⛶ Fullscreen</button>
+      </div>
+      <div class="lock-clock">
+        <div id="lock-time" class="lock-time">12:00</div>
+        <div id="lock-date" class="lock-date">Sunday, December 27</div>
+      </div>
+      <div class="lock-user">
+        <div class="lock-avatar">
+          <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+            <path d="M24 6C24 6 11 20.5 11 30C11 37.2 16.8 43 24 43C31.2 43 37 37.2 37 30C37 20.5 24 6 24 6Z" fill="#fff" fill-opacity="0.25" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="24" cy="27" r="4.5" fill="#fff"/>
+            <circle cx="17.5" cy="34" r="3" fill="#bae6fd"/>
+            <circle cx="30.5" cy="34" r="3" fill="#bae6fd"/>
+          </svg>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:18px;font-weight:600">H₂O User</div>
+          <div style="font-size:11px;color:#bae6fd">H₂O OS 11 • Windows 11 &amp; Office Practice</div>
+        </div>
+        <button id="sign-in-btn" class="btn btn-primary" style="padding:8px 26px;font-size:13px" onclick="unlockOS()">Sign in →</button>
+      </div>
+    </div>
+
+    <!-- POWER SCREEN -->
+    <div id="power-screen" class="hidden">
+      <div id="power-spin" class="spinner"></div>
+      <div id="power-msg" style="font-size:16px;font-weight:500">Shutting down H₂O OS 11...</div>
+      <button id="power-on-btn" class="btn btn-primary hidden" style="margin-top:18px;padding:9px 20px" onclick="powerOnOS()">⏻ Power On H₂O OS</button>
+    </div>
+
+    <!-- SLIDESHOW OVERLAY -->
+    <div id="slideshow-screen" class="hidden">
+      <div id="slideshow-canvas" style="width:90%;max-width:900px;aspect-ratio:16/9;border-radius:12px;padding:40px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,0.7)"></div>
+      <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+        <button class="btn" onclick="stepSlideshow(-1)">← Prev</button>
+        <span id="slideshow-counter" style="font-size:12px;color:#cbd5e1">1 / 1</span>
+        <button class="btn" onclick="stepSlideshow(1)">Next →</button>
+        <button class="btn btn-danger" onclick="exitSlideshow()">Exit (Esc)</button>
+      </div>
+    </div>
+
+    <!-- LEARN BANNER (বাংলা গাইড) -->
+    <div id="learn-banner" class="acrylic">
+      <span class="learn-badge">বাংলা গাইড</span>
+      <span id="learn-text">এটি H₂O OS 11 ডেস্কটপ। ডিসপ্লে আড়াআড়ি করতে নিচের 🔄 বাটনে ট্যাপ করুন, অথবা Play Store থেকে Excel ও Word ইনস্টল করুন!</span>
+      <button class="win-ctrl" style="width:20px;height:20px" onclick="toggleLearnMode()" title="Hide">✕</button>
+    </div>
+
+    <!-- DESKTOP -->
+    <main id="desktop">
+      <div id="desktop-icons"></div>
+      <div id="windows-layer"></div>
+    </main>
+
+    <!-- CONTEXT MENU -->
+    <div id="context-menu" class="acrylic hidden">
+      <button class="ctx-item" onclick="desktopAction('refresh')">↻ Refresh</button>
+      <button class="ctx-item" onclick="desktopAction('rotate')">🔄 Rotate Screen 90° (আড়াআড়ি)</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="desktopAction('new-folder')">📁 New Folder</button>
+      <button class="ctx-item" onclick="desktopAction('new-file')">📄 New Text Document</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="desktopAction('store')">🛍️ Open H₂O Play Store</button>
+      <button class="ctx-item" onclick="desktopAction('personalize')">🎨 Personalize</button>
+    </div>
+
+    <!-- START MENU -->
+    <div id="start-menu" class="flyout acrylic hidden">
+      <div style="padding:12px 14px 6px">
+        <input id="start-search" type="text" placeholder="Search apps (Excel, Word, Play Store, Settings...)" style="width:100%;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:rgba(0,0,0,0.25);color:var(--text);outline:none;font-size:12px" />
+      </div>
+      <div style="padding:8px 14px;overflow-y:auto;flex:1">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:8px">
+          <span>PINNED &amp; INSTALLED APPS</span>
+          <span>H₂O OS 11</span>
+        </div>
+        <div id="start-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px"></div>
+      </div>
+      <div style="padding:9px 14px;background:rgba(0,0,0,0.2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500">
+          <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#2563eb);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700">H₂O</div>
+          <span>H₂O User</span>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="triggerPower('lock')" title="Lock">🔒</button>
+          <button class="btn" onclick="triggerPower('restart')" title="Restart">🔄</button>
+          <button class="btn btn-danger" onclick="triggerPower('shutdown')" title="Shut down">⏻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK SETTINGS -->
+    <div id="quick-settings" class="flyout acrylic hidden">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px">
+        <button id="qs-rot" class="btn" style="flex-direction:column;padding:9px 4px" onclick="cycleRotation()"><span>🔄</span><span id="qs-rot-lbl" style="font-size:10px">Rotate: Auto</span></button>
+        <button class="btn" style="flex-direction:column;padding:9px 4px" onclick="enterFullscreenLandscape()"><span>⛶</span><span style="font-size:10px">Fullscreen</span></button>
+        <button id="qs-theme" class="btn" style="flex-direction:column;padding:9px 4px" onclick="toggleTheme()"><span>🌙</span><span id="qs-theme-lbl" style="font-size:10px">Dark</span></button>
+        <button id="qs-night" class="btn" style="flex-direction:column;padding:9px 4px" onclick="toggleSetting('nightLight')"><span>☀️</span><span style="font-size:10px">Night Light</span></button>
+        <button id="qs-sound" class="btn" style="flex-direction:column;padding:9px 4px" onclick="toggleSetting('sound')"><span>🔊</span><span id="qs-sound-lbl" style="font-size:10px">Sound On</span></button>
+        <button id="qs-learn" class="btn" style="flex-direction:column;padding:9px 4px" onclick="toggleLearnMode()"><span>📘</span><span style="font-size:10px">বাংলা গাইড</span></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span>☀️</span>
+        <input id="qs-bright" type="range" min="35" max="100" value="100" oninput="setBrightness(this.value)" style="flex:1;accent-color:var(--accent)" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted)">
+        <span>🔋 94% • H₂O Power</span>
+        <button class="btn" onclick="openApp('settings');closeFlyouts()">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <!-- CUSTOM MODAL -->
+    <div id="modal-backdrop" class="hidden">
+      <div class="acrylic" style="width:100%;max-width:340px;border-radius:12px;padding:16px;background:var(--bg-win)">
+        <div id="modal-title" style="font-size:14px;font-weight:600;margin-bottom:4px">Title</div>
+        <div id="modal-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:10px"></div>
+        <input id="modal-input" type="text" class="hidden" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);margin-bottom:12px;outline:none" />
+        <div style="display:flex;justify-content:flex-end;gap:6px">
+          <button id="modal-cancel" class="btn">Cancel</button>
+          <button id="modal-ok" class="btn btn-primary">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOASTS -->
+    <div id="toast-box"></div>
+
+    <!-- TASKBAR -->
+    <footer id="taskbar" class="acrylic">
+      <div id="tb-left">
+        <button class="tb-pill" onclick="openApp('guide')" title="H₂O বাংলা গাইড">💧 <span style="font-weight:600">গাইড</span></button>
+      </div>
+      <div id="tb-center">
+        <button class="tb-btn" onclick="toggleFlyout('start-menu')" title="Start Menu">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="15" height="15" rx="3" fill="#38bdf8"/>
+            <rect x="19" y="2" width="15" height="15" rx="3" fill="#0ea5e9"/>
+            <rect x="2" y="19" width="15" height="15" rx="3" fill="#0284c7"/>
+            <rect x="19" y="19" width="15" height="15" rx="3" fill="#7dd3fc"/>
+          </svg>
+        </button>
+        <div id="tb-apps" style="display:flex;align-items:center;gap:3px"></div>
+      </div>
+      <div id="tb-right">
+        <button class="tb-pill" onclick="cycleRotation()" title="Rotate Display (আড়াআড়ি)" style="background:rgba(56,189,248,0.16);color:var(--accent);font-weight:600">🔄 <span id="tb-rot-txt">Rotate</span></button>
+        <button class="tb-pill" onclick="toggleFlyout('quick-settings')" title="Quick Settings">📶 🔊</button>
+        <button class="tb-pill" onclick="minimizeAll()" title="Show Desktop" style="flex-direction:column;line-height:1.1;gap:0;padding:2px 6px">
+          <span id="tray-time" style="font-size:10.5px;font-weight:600">12:00</span>
+          <span id="tray-date" style="font-size:9.5px;color:var(--text-muted)">12/27</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. APP REGISTRY & INLINE SVG ICONS (100% OFFLINE SAFE)
+       ============================================================ */
+    const APPS = {
+      store: {
+        id: 'store', name: 'H₂O Play Store', desktopName: 'Play Store', core: true, pinned: true,
+        hint: 'এটি H₂O Play Store! এখান থেকে Microsoft Excel, Word, PowerPoint ও VS Code ডাউনলোড ও ইনস্টল করুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="5" y="7" width="38" height="34" rx="9" fill="#0ea5e9"/><path d="M18 16L33 24L18 32V16Z" fill="#fff"/><path d="M18 16L25.5 24L18 32" fill="#bae6fd"/></svg>`
+      },
+      explorer: {
+        id: 'explorer', name: 'File Explorer', desktopName: 'This PC', core: true, pinned: true,
+        hint: 'এটি File Explorer (This PC)। আপনার সেভ করা Excel, Word ও Text ফাইল Documents ফোল্ডারে পাবেন।',
+        svg: `<svg viewBox="0 0 48 48"><path d="M6 12C6 9.8 7.8 8 10 8H19L23 12H38C40.2 12 42 13.8 42 16V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V12Z" fill="#f59e0b"/><path d="M6 17H42V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V17Z" fill="#fbbf24"/></svg>`
+      },
+      guide: {
+        id: 'guide', name: 'H₂O বাংলা গাইড', desktopName: 'বাংলা গাইড', core: true, pinned: false,
+        hint: 'এটি বাংলা প্র্যাকটিস গাইড। ৭টি ধাপ সম্পন্ন করে পিসি ও অফিস চালানো শিখুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="10" fill="#0284c7"/><path d="M24 12C24 12 15 22 15 28.5C15 33.5 19 37.5 24 37.5C29 37.5 33 33.5 33 28.5C33 22 24 12 24 12Z" fill="#e0f2fe"/></svg>`
+      },
+      recycle: {
+        id: 'recycle', name: 'Recycle Bin', desktopName: 'Recycle Bin', core: true, pinned: false,
+        hint: 'ডিলিট করা ফাইল এখানে থাকে। এখান থেকে Restore বা স্থায়ীভাবে ডিলিট করা যায়।',
+        svg: `<svg viewBox="0 0 48 48"><path d="M12 14H36L34 40C33.9 41.1 33 42 31.9 42H16.1C15 42 14.1 41.1 14 40L12 14Z" fill="#cbd5e1"/><rect x="9" y="11" width="30" height="3" fill="#94a3b8"/><rect x="18" y="7" width="12" height="4" fill="#64748b"/></svg>`
+      },
+      settings: {
+        id: 'settings', name: 'Settings', desktopName: 'Settings', core: true, pinned: true,
+        hint: 'Settings থেকে ডিসপ্লে রোটেট, ওয়ালপেপার, ডার্ক/লাইট মোড ও ইনস্টল করা অ্যাপ নিয়ন্ত্রণ করা যায়।',
+        svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#3b82f6"/><circle cx="24" cy="24" r="7" fill="#eff6ff"/></svg>`
+      },
+      cmd: {
+        id: 'cmd', name: 'Command Prompt', desktopName: 'CMD', core: true, pinned: false,
+        hint: 'Command Prompt (CMD)-এ help, dir, ipconfig, ver কমান্ড লিখে প্র্যাকটিস করুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="5" fill="#0f172a" stroke="#475569" stroke-width="2"/><path d="M13 18L20 24L13 30" stroke="#38bdf8" stroke-width="3" fill="none"/><path d="M23 30H34" stroke="#e2e8f0" stroke-width="3"/></svg>`
+      },
+      notepad: {
+        id: 'notepad', name: 'Notepad', desktopName: 'Notepad', core: true, pinned: false,
+        hint: 'দ্রুত সাধারণ টেক্সট (.txt) লিখে সেভ করার অ্যাপ।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="9" y="6" width="30" height="36" rx="4" fill="#38bdf8"/><rect x="13" y="14" width="22" height="3" fill="#fff"/><rect x="13" y="21" width="22" height="3" fill="#fff"/><rect x="13" y="28" width="14" height="3" fill="#fff"/></svg>`
+      },
+      calc: {
+        id: 'calc', name: 'Calculator', desktopName: 'Calculator', core: true, pinned: false,
+        hint: 'স্ট্যান্ডার্ড উইন্ডোজ ক্যালকুলেটর।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36" rx="5" fill="#4f46e5"/><rect x="14" y="10" width="20" height="8" rx="2" fill="#e0e7ff"/><circle cx="17" cy="25" r="2.5" fill="#fff"/><circle cx="24" cy="25" r="2.5" fill="#fff"/><circle cx="31" cy="25" r="2.5" fill="#38bdf8"/><circle cx="17" cy="33" r="2.5" fill="#fff"/><circle cx="24" cy="33" r="2.5" fill="#fff"/><circle cx="31" cy="33" r="2.5" fill="#38bdf8"/></svg>`
+      },
+      paint: {
+        id: 'paint', name: 'Paint', desktopName: 'Paint', core: true, pinned: false,
+        hint: 'আঙুল বা মাউস দিয়ে ছবি আঁকার অ্যাপ (রোটেট মোডেও নিখুঁত কাজ করে)।',
+        svg: `<svg viewBox="0 0 48 48"><path d="M24 7C14 7 7 14 7 23C7 31 13 36 19 36C21 36 22 37.5 22 39C22 40.5 23.5 41 25.5 41C35 41 41 33 41 23C41 14 33.5 7 24 7Z" fill="#f472b6"/><circle cx="16" cy="20" r="3" fill="#fef08a"/><circle cx="24" cy="15" r="3" fill="#38bdf8"/><circle cx="32" cy="20" r="3" fill="#4ade80"/></svg>`
+      },
+      taskmgr: {
+        id: 'taskmgr', name: 'Task Manager', desktopName: 'Task Mgr', core: true, pinned: false,
+        hint: 'খোলা অ্যাপগুলো দেখা, CPU/RAM গ্রাফ দেখা এবং End Task করার অ্যাপ।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="5" fill="#064e3b"/><path d="M10 30L17 22L23 27L31 15L38 24" stroke="#34d399" stroke-width="3.5" fill="none"/></svg>`
+      },
+      browser: {
+        id: 'browser', name: 'H₂O Browser', desktopName: 'Browser', core: true, pinned: false,
+        hint: 'অফলাইন ব্রাউজার — উইন্ডোজ শর্টকাট ও ফাইল এক্সটেনশন শেখার জন্য।',
+        svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#0ea5e9"/><path d="M12 28C15 35 28 38 35 30C30 33 21 31 19 25C18 20 23 16 29 17C34 18 37 22 37 22C36 14 29 9 22 10C14 11 9 19 12 28Z" fill="#e0f2fe"/></svg>`
+      },
+      /* --- INSTALLABLE STORE APPS --- */
+      excel: {
+        id: 'excel', name: 'Microsoft Excel', desktopName: 'MS Excel', core: false, pinned: true,
+        category: 'Office', rating: '4.9 ★', sizeMB: 84,
+        desc: 'Full spreadsheet with =SUM, =AVERAGE, =IF formulas, Ribbon UI & CSV export. (হিসাব-নিকাশ ও শিট তৈরির অ্যাপ)',
+        hint: 'এটি Microsoft Excel! সেল সিলেক্ট করে সংখ্যা বা ফর্মুলা (যেমন =SUM(A1:A5)) লিখুন, অথবা Templates ট্যাব থেকে রেডিমেড শিট লোড করুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#107C41"/><rect x="22" y="11" width="15" height="26" rx="2" fill="#21A366"/><path d="M12 16H16.5L19.5 22L22.5 16H27L21.8 24L27.2 32H22.7L19.5 26L16.3 32H11.8L17.2 24L12 16Z" fill="#fff"/></svg>`
+      },
+      word: {
+        id: 'word', name: 'Microsoft Word', desktopName: 'MS Word', core: false, pinned: true,
+        category: 'Office', rating: '4.8 ★', sizeMB: 78,
+        desc: 'Desktop A4 word processor with Ribbon formatting, Tables, CV/Letter templates & .doc export. (চিঠি, সিভি ও ডকুমেন্ট লেখার অ্যাপ)',
+        hint: 'এটি Microsoft Word! হোয়াইট A4 পেজে লিখুন, Ribbon দিয়ে ফরম্যাট করুন, টেমপ্লেট লোড করুন ও .doc হিসেবে সেভ করুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#185ABD"/><rect x="22" y="11" width="15" height="26" rx="2" fill="#2B7CD3"/><path d="M11 16H14.5L17 27L19.5 17H22.5L25 27L27.5 16H31L27 32H23.5L21 22L18.5 32H15L11 16Z" fill="#fff"/></svg>`
+      },
+      ppt: {
+        id: 'ppt', name: 'Microsoft PowerPoint', desktopName: 'PowerPoint', core: false, pinned: false,
+        category: 'Office', rating: '4.7 ★', sizeMB: 68,
+        desc: 'Create 16:9 presentations with multiple slides, themes & fullscreen slideshow mode. (প্রেজেন্টেশন স্লাইড বানানোর অ্যাপ)',
+        hint: 'এটি Microsoft PowerPoint! বাম দিক থেকে নতুন স্লাইড যোগ করুন ও Present বাটনে ক্লিক করে স্লাইডশো দেখুন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#C43E1C"/><circle cx="29" cy="24" r="9" fill="#ED6C47"/><path d="M13 16H21C24 16 26 18 26 21C26 24 24 26 21 26H16.5V32H13V16ZM16.5 19V23H20.5C21.8 23 22.5 22.2 22.5 21C22.5 19.8 21.8 19 20.5 19H16.5Z" fill="#fff"/></svg>`
+      },
+      vscode: {
+        id: 'vscode', name: 'VS Code Lite', desktopName: 'VS Code', core: false, pinned: false,
+        category: 'Developer', rating: '4.9 ★', sizeMB: 52,
+        desc: 'Lightweight HTML/CSS/JS code editor with instant Live Preview tab. (কোডিং প্র্যাকটিস করার এডিটর)',
+        hint: 'এটি VS Code Lite! এখানে HTML/CSS/JS কোড লিখে সাথে সাথে Live Preview দেখতে পারবেন।',
+        svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#007ACC"/><path d="M32 12L17 24L32 36V12Z" fill="#fff" fill-opacity="0.9"/><path d="M14 17L22 24L14 31" stroke="#bae6fd" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`
+      },
+      clock: {
+        id: 'clock', name: 'Clock & Stopwatch', desktopName: 'Clock', core: false, pinned: false,
+        category: 'Productivity', rating: '4.6 ★', sizeMB: 18,
+        desc: 'World clock, precision stopwatch with laps, and countdown timer. (ঘড়ি, স্টপওয়াচ ও টাইমার)',
+        hint: 'এটি Clock & Stopwatch অ্যাপ। সময় দেখা, স্টপওয়াচ ও টাইমার ব্যবহার করুন।',
+        svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#0ea5e9"/><circle cx="24" cy="24" r="14" fill="#0f172a"/><path d="M24 14V24L31 28" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`
+      }
+    };
+
+    /* ============================================================
+       2. PERSISTED STATE & VIRTUAL FILE SYSTEM
+       ============================================================ */
+    const DEFAULT_FS = {
+      'Desktop': [
+        { id: 'f1', name: 'Welcome_H2O.txt', type: 'txt', content: 'H₂O OS 11-এ স্বাগতম!\nPlay Store থেকে MS Excel ও MS Word ইনস্টল করে প্র্যাকটিস শুরু করুন।' }
+      ],
+      'Documents': [
+        { id: 'f2', name: 'Practice_Notes.txt', type: 'txt', content: 'Windows 11 + Office Practice Notes:\n- Excel-এ ফর্মুলা শুরু হয় = দিয়ে (যেমন =SUM(B2:B5))\n- Word-এ A4 পেজে চিঠি ও সিভি তৈরি করা যায়।' }
+      ],
+      'Downloads': [],
+      'Pictures': [],
+      'Local Disk (C:)': [
+        { id: 'f3', name: 'H2O_System', type: 'folder' },
+        { id: 'f4', name: 'Program Files', type: 'folder' }
+      ]
+    };
+
+    let state = {
+      fs: JSON.parse(localStorage.getItem('h2o_v2_fs')) || JSON.parse(JSON.stringify(DEFAULT_FS)),
+      bin: JSON.parse(localStorage.getItem('h2o_v2_bin')) || [],
+      installed: JSON.parse(localStorage.getItem('h2o_v2_installed')) || [],
+      settings: Object.assign({
+        theme: 'dark', wallpaper: 'wp-bloom', rotation: 'auto',
+        brightness: 100, nightLight: false, sound: true, learnMode: true, taskbarAlign: 'center'
+      }, JSON.parse(localStorage.getItem('h2o_v2_settings') || '{}')),
+      checklist: Object.assign({
+        rotate: false, installExcel: false, installWord: false,
+        excelSave: false, wordSave: false, openDoc: false, cmdOrSettings: false
+      }, JSON.parse(localStorage.getItem('h2o_v2_check') || '{}')),
+      windows: [],
+      topZ: 100,
+      activeWinId: null
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem('h2o_v2_fs', JSON.stringify(state.fs));
+        localStorage.setItem('h2o_v2_bin', JSON.stringify(state.bin));
+        localStorage.setItem('h2o_v2_installed', JSON.stringify(state.installed));
+        localStorage.setItem('h2o_v2_settings', JSON.stringify(state.settings));
+        localStorage.setItem('h2o_v2_check', JSON.stringify(state.checklist));
+      } catch (e) {}
+    }
+
+    function isAppAvailable(appId) {
+      const a = APPS[appId];
+      return a && (a.core || state.installed.includes(appId));
+    }
+
+    function completeTask(key, msg) {
+      if (!state.checklist[key]) {
+        state.checklist[key] = true;
+        saveState();
+        playChime();
+        showToast('🎉 প্র্যাকটিস ধাপ সম্পন্ন!', msg);
+        state.windows.filter(w => w.appId === 'guide').forEach(w => renderGuide(w.id));
+      }
+    }
+
+    /* Synthesized Web Audio Chime (100% offline) */
+    function playChime() {
+      if (!state.settings.sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.28);
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       3. TRUE LANDSCAPE ROTATION & COORDINATE MAPPING
+       ============================================================ */
+    const stageEl = document.getElementById('os-stage');
+
+    function getStageDimensions() {
+      const rot = state.settings.rotation;
+      if (rot === '90' || rot === '270') {
+        return { w: window.innerHeight, h: window.innerWidth };
+      }
+      return { w: window.innerWidth, h: window.innerHeight };
+    }
+
+    // Unified coordinate mapper for 0°, 90°, and 270° rotated stage
+    function getStageCoords(clientX, clientY) {
+      const rot = state.settings.rotation;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (rot === '90') {
+        return { x: clientY, y: vw - clientX };
+      } else if (rot === '270') {
+        return { x: vh - clientY, y: clientX };
+      }
+      return { x: clientX, y: clientY };
+    }
+
+    function setRotation(mode) {
+      state.settings.rotation = mode;
+      stageEl.classList.remove('rot-90', 'rot-270');
+      if (mode === '90') stageEl.classList.add('rot-90');
+      if (mode === '270') stageEl.classList.add('rot-270');
+      if (mode === '90' || mode === '270') {
+        completeTask('rotate', '১. আপনি ডিসপ্লে আড়াআড়ি (Landscape) করেছেন!');
+      }
+      applySettings();
+      // Re-clamp maximized windows
+      state.windows.forEach(w => {
+        const el = document.getElementById(w.id);
+        if (el) applyWinRect(el, w);
+      });
+    }
+
+    function cycleRotation() {
+      const order = ['auto', '90', '270'];
+      const next = order[(order.indexOf(state.settings.rotation) + 1) % order.length];
+      setRotation(next);
+      const labels = { auto: 'Auto (Normal)', '90': 'Landscape 90° (আড়াআড়ি)', '270': 'Landscape 270° (উল্টো আড়াআড়ি)' };
+      showToast('🔄 Display Rotation', labels[next]);
+    }
+
+    async function enterFullscreenLandscape() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+          setRotation('auto');
+          completeTask('rotate', '১. ফুলস্ক্রিন ল্যান্ডস্কেপ চালু হয়েছে!');
+          showToast('⛶ Fullscreen Landscape', 'ডিসপ্লে ল্যান্ডস্কেপ মোডে লক হয়েছে।');
+          return;
+        }
+      } catch (e) {}
+      // Graceful fallback to virtual 90° CSS rotation
+      setRotation('90');
+      showToast('🔄 Virtual Landscape 90°', 'ব্রাউজার লক সাপোর্ট না করায় CSS 90° আড়াআড়ি মোড চালু হয়েছে।');
+    }
+
+    /* ============================================================
+       4. SETTINGS, CLOCK, LOCK SCREEN, TOAST & MODAL
+       ============================================================ */
+    function applySettings() {
+      const s = state.settings;
+      document.documentElement.classList.toggle('dark', s.theme === 'dark');
+      stageEl.className = `${s.wallpaper} ${s.rotation === '90' ? 'rot-90' : s.rotation === '270' ? 'rot-270' : ''}`.trim();
+      document.getElementById('night-overlay').style.opacity = s.nightLight ? '1' : '0';
+      document.getElementById('bright-overlay').style.opacity = ((100 - s.brightness) / 100) * 0.72;
+      document.getElementById('qs-bright').value = s.brightness;
+      document.getElementById('learn-banner').classList.toggle('hidden', !s.learnMode);
+
+      const rotLbl = { auto: 'Auto', '90': '90°', '270': '270°' }[s.rotation];
+      document.getElementById('qs-rot-lbl').textContent = 'Rotate: ' + rotLbl;
+      document.getElementById('tb-rot-txt').textContent = s.rotation === 'auto' ? 'Rotate' : rotLbl;
+      document.getElementById('qs-theme-lbl').textContent = s.theme === 'dark' ? 'Dark' : 'Light';
+      document.getElementById('qs-sound-lbl').textContent = s.sound ? 'Sound On' : 'Muted';
+      document.getElementById('tb-left').style.display = s.taskbarAlign === 'left' ? 'none' : 'flex';
+      saveState();
+    }
+
+    function toggleSetting(k) { state.settings[k] = !state.settings[k]; applySettings(); }
+    function toggleTheme() { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; applySettings(); }
+    function setBrightness(v) { state.settings.brightness = Number(v); applySettings(); }
+    function toggleLearnMode() { state.settings.learnMode = !state.settings.learnMode; applySettings(); }
+    function setHint(txt) { document.getElementById('learn-text').textContent = txt; }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('lock-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      document.getElementById('lock-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      document.getElementById('tray-time').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      document.getElementById('tray-date').textContent = `${now.getMonth() + 1}/${now.getDate()}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function unlockOS() {
+      const ls = document.getElementById('lock-screen');
+      ls.style.opacity = '0';
+      setTimeout(() => ls.classList.add('hidden'), 260);
+    }
+
+    function triggerPower(act) {
+      closeFlyouts();
+      if (act === 'lock') {
+        const ls = document.getElementById('lock-screen');
+        ls.classList.remove('hidden');
+        requestAnimationFrame(() => ls.style.opacity = '1');
+        return;
+      }
+      const ps = document.getElementById('power-screen');
+      const spin = document.getElementById('power-spin');
+      const msg = document.getElementById('power-msg');
+      const btn = document.getElementById('power-on-btn');
+      ps.classList.remove('hidden'); spin.classList.remove('hidden'); btn.classList.add('hidden');
+      if (act === 'restart') {
+        msg.textContent = 'Restarting H₂O OS 11...';
+        setTimeout(() => { ps.classList.add('hidden'); triggerPower('lock'); }, 1600);
+      } else {
+        msg.textContent = 'Shutting down H₂O OS 11...';
+        setTimeout(() => { spin.classList.add('hidden'); msg.textContent = 'H₂O OS is powered off.'; btn.classList.remove('hidden'); }, 1300);
+      }
+    }
+    function powerOnOS() { document.getElementById('power-screen').classList.add('hidden'); triggerPower('lock'); }
+
+    function showToast(title, msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'toast acrylic';
+      el.innerHTML = `<div style="font-weight:600;font-size:12px">${title}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">${msg}</div>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function showModal({ title, desc = '', input = false, defaultValue = '', okText = 'OK' }) {
+      return new Promise(resolve => {
+        const bd = document.getElementById('modal-backdrop');
+        const inp = document.getElementById('modal-input');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        document.getElementById('modal-ok').textContent = okText;
+        inp.classList.toggle('hidden', !input);
+        if (input) { inp.value = defaultValue; setTimeout(() => inp.focus(), 40); }
+        bd.classList.remove('hidden');
+
+        const done = (val) => {
+          bd.classList.add('hidden');
+          document.getElementById('modal-ok').onclick = null;
+          document.getElementById('modal-cancel').onclick = null;
+          inp.onkeydown = null;
+          resolve(val);
+        };
+        document.getElementById('modal-ok').onclick = () => done(input ? inp.value.trim() : true);
+        document.getElementById('modal-cancel').onclick = () => done(null);
+        inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value.trim()); if (e.key === 'Escape') done(null); };
+      });
+    }
+
+    /* ============================================================
+       5. DESKTOP, START MENU, TASKBAR & CONTEXT MENU
+       ============================================================ */
+    function renderDesktop() {
+      const box = document.getElementById('desktop-icons');
+      box.innerHTML = '';
+      Object.values(APPS).filter(a => isAppAvailable(a.id)).forEach(app => {
+        const btn = document.createElement('button');
+        btn.className = 'desk-icon';
+        btn.innerHTML = `<div class="desk-icon-svg">${app.svg}</div><div class="desk-icon-lbl">${app.desktopName}</div>`;
+        btn.onclick = (e) => { e.stopPropagation(); openApp(app.id); };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderStartMenu(q = '') {
+      const grid = document.getElementById('start-grid');
+      grid.innerHTML = '';
+      const s = q.toLowerCase();
+      Object.values(APPS)
+        .filter(a => isAppAvailable(a.id) && (a.name.toLowerCase().includes(s) || a.desktopName.toLowerCase().includes(s)))
+        .forEach(app => {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.style.cssText = 'flex-direction:column;padding:8px 4px;background:transparent';
+          b.innerHTML = `<div style="width:32px;height:32px">${app.svg}</div><span style="font-size:10.5px;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${app.desktopName}</span>`;
+          b.onclick = () => { openApp(app.id); closeFlyouts(); };
+          grid.appendChild(b);
+        });
+    }
+    document.getElementById('start-search').oninput = e => renderStartMenu(e.target.value);
+
+    function renderTaskbar() {
+      const box = document.getElementById('tb-apps');
+      box.innerHTML = '';
+      const pinned = Object.values(APPS).filter(a => a.pinned && isAppAvailable(a.id)).map(a => a.id);
+      const opened = [...new Set(state.windows.map(w => w.appId))];
+      const ids = [...new Set([...pinned, ...opened])];
+
+      ids.forEach(id => {
+        const app = APPS[id];
+        const wins = state.windows.filter(w => w.appId === id);
+        const isOpen = wins.length > 0;
+        const isActive = wins.some(w => w.id === state.activeWinId && !w.minimized);
+        const b = document.createElement('button');
+        b.className = 'tb-btn' + (isActive ? ' active' : '');
+        b.title = app.name;
+        b.innerHTML = `<div style="width:20px;height:20px">${app.svg}</div>${isOpen ? '<span class="tb-dot"></span>' : ''}`;
+        b.onclick = () => {
+          if (!isOpen) openApp(id);
+          else {
+            const w = wins[wins.length - 1];
+            if (w.id === state.activeWinId && !w.minimized) minimizeWin(w.id);
+            else restoreWin(w.id);
+          }
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function toggleFlyout(id) {
+      const el = document.getElementById(id);
+      const wasHidden = el.classList.contains('hidden');
+      closeFlyouts();
+      if (wasHidden) el.classList.remove('hidden');
+    }
+    function closeFlyouts() {
+      ['start-menu', 'quick-settings', 'context-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    }
+
+    // Rotation-aware Context Menu (Right-click + Long-press)
+    const deskEl = document.getElementById('desktop');
+    const ctxEl = document.getElementById('context-menu');
+    let lpTimer = null;
+
+    function openContextMenu(clientX, clientY) {
+      closeFlyouts();
+      const pt = getStageCoords(clientX, clientY);
+      const dim = getStageDimensions();
+      ctxEl.classList.remove('hidden');
+      ctxEl.style.left = Math.max(6, Math.min(pt.x, dim.w - 215)) + 'px';
+      ctxEl.style.top = Math.max(6, Math.min(pt.y, dim.h - 240)) + 'px';
+    }
+    deskEl.addEventListener('contextmenu', e => {
+      if (e.target.closest('.os-win')) return;
+      e.preventDefault();
+      openContextMenu(e.clientX, e.clientY);
+    });
+    deskEl.addEventListener('touchstart', e => {
+      if (e.target.closest('.os-win') || e.target.closest('button')) return;
+      const t = e.touches[0];
+      lpTimer = setTimeout(() => openContextMenu(t.clientX, t.clientY), 550);
+    }, { passive: true });
+    deskEl.addEventListener('touchend', () => clearTimeout(lpTimer));
+    deskEl.addEventListener('touchmove', () => clearTimeout(lpTimer));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#taskbar') && !e.target.closest('.flyout') && !e.target.closest('#context-menu')) closeFlyouts();
+    });
+
+    async function desktopAction(act) {
+      closeFlyouts();
+      if (act === 'refresh') { const d = document.getElementById('desktop-icons'); d.style.opacity = '0.2'; setTimeout(() => d.style.opacity = '1', 140); }
+      else if (act === 'rotate') cycleRotation();
+      else if (act === 'store') openApp('store');
+      else if (act === 'personalize') openApp('settings', { tab: 'personalization' });
+      else if (act === 'new-folder') {
+        const name = await showModal({ title: 'New Folder (Desktop)', desc: 'ফোল্ডারের নাম লিখুন:', input: true, defaultValue: 'New Folder' });
+        if (name) { state.fs['Desktop'].push({ id: 'f_' + Date.now(), name, type: 'folder' }); saveState(); showToast('Folder Created', name); }
+      } else if (act === 'new-file') {
+        const name = await showModal({ title: 'New Text File', desc: 'ফাইলের নাম লিখুন:', input: true, defaultValue: 'Note.txt' });
+        if (name) { state.fs['Desktop'].push({ id: 'f_' + Date.now(), name: name.endsWith('.txt') ? name : name + '.txt', type: 'txt', content: '' }); saveState(); showToast('File Created', name); }
+      }
+    }
+
+    /* ============================================================
+       6. WINDOW MANAGER (ROTATION-AWARE DRAG + SPLIT SNAP)
+       ============================================================ */
+    function openApp(appId, payload = {}) {
+      if (!isAppAvailable(appId)) {
+        showToast('Not Installed', `${APPS[appId].name} এখনো ইনস্টল করা নেই। Play Store থেকে ইনস্টল করুন!`);
+        openApp('store');
+        return;
+      }
+      const app = APPS[appId];
+      const dim = getStageDimensions();
+      const compact = dim.w < 760 || ['excel', 'word', 'ppt', 'store', 'vscode'].includes(appId);
+      const id = 'win_' + Date.now() + '_' + Math.floor(Math.random() * 99);
+      const off = (state.windows.length % 4) * 20;
+
+      const w = {
+        id, appId, title: payload.title || app.name,
+        x: Math.min(40 + off, Math.max(0, dim.w - 520)),
+        y: Math.min(34 + off, Math.max(0, dim.h - 380)),
+        w: appId === 'calc' ? 300 : Math.min(680, dim.w - 20),
+        h: appId === 'calc' ? 420 : Math.min(440, dim.h - 60),
+        maximized: compact, minimized: false, z: ++state.topZ, payload
+      };
+      state.windows.push(w);
+      state.activeWinId = id;
+      buildWindowEl(w);
+      renderTaskbar();
+      setHint(app.hint);
+    }
+
+    function buildWindowEl(w) {
+      const el = document.createElement('div');
+      el.id = w.id;
+      el.className = 'os-win' + (w.maximized ? ' maximized' : '');
+      el.style.zIndex = w.z;
+      applyWinRect(el, w);
+      el.onmousedown = () => focusWin(w.id);
+      el.ontouchstart = () => focusWin(w.id);
+
+      el.innerHTML = `
+        <div class="win-bar">
+          <div class="win-title">
+            <div style="width:16px;height:16px;flex-shrink:0">${APPS[w.appId].svg}</div>
+            <span>${w.title}</span>
+          </div>
+          <div class="win-controls">
+            <button class="win-ctrl" onclick="snapWin('${w.id}','left')" title="Snap Left">◧</button>
+            <button class="win-ctrl" onclick="snapWin('${w.id}','right')" title="Snap Right">◨</button>
+            <button class="win-ctrl" onclick="minimizeWin('${w.id}')" title="Minimize">─</button>
+            <button class="win-ctrl" onclick="toggleMaxWin('${w.id}')" title="Maximize / Restore">☐</button>
+            <button class="win-ctrl close" onclick="closeWin('${w.id}')" title="Close">✕</button>
+          </div>
+        </div>
+        <div id="${w.id}-body" class="win-body"></div>
+      `;
+      document.getElementById('windows-layer').appendChild(el);
+      attachDrag(el, w);
+      mountApp(w);
+    }
+
+    function applyWinRect(el, w) {
+      const dim = getStageDimensions();
+      if (w.maximized) {
+        el.classList.add('maximized');
+        el.style.left = '0px'; el.style.top = '0px';
+        el.style.width = '100%'; el.style.height = '100%';
+      } else {
+        el.classList.remove('maximized');
+        el.style.left = Math.max(0, Math.min(w.x, dim.w - 80)) + 'px';
+        el.style.top = Math.max(0, Math.min(w.y, dim.h - 80)) + 'px';
+        el.style.width = Math.min(w.w, dim.w) + 'px';
+        el.style.height = Math.min(w.h, dim.h - 42) + 'px';
+      }
+    }
+
+    function snapWin(id, side) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      const dim = getStageDimensions();
+      w.maximized = false;
+      w.y = 0; w.h = dim.h - 42;
+      w.w = Math.floor(dim.w / 2);
+      w.x = side === 'left' ? 0 : w.w;
+      applyWinRect(document.getElementById(id), w);
+    }
+
+    function attachDrag(el, w) {
+      const bar = el.querySelector('.win-bar');
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      const start = (cx, cy, target) => {
+        if (target.closest('button') || w.maximized) return;
+        dragging = true;
+        const p = getStageCoords(cx, cy);
+        sx = p.x; sy = p.y; ox = w.x; oy = w.y;
+      };
+      const move = (cx, cy) => {
+        if (!dragging) return;
+        const p = getStageCoords(cx, cy);
+        const dim = getStageDimensions();
+        w.x = Math.max(-w.w + 70, Math.min(dim.w - 70, ox + (p.x - sx)));
+        w.y = Math.max(0, Math.min(dim.h - 80, oy + (p.y - sy)));
+        el.style.left = w.x + 'px'; el.style.top = w.y + 'px';
+      };
+      const end = () => { dragging = false; };
+
+      bar.addEventListener('mousedown', e => start(e.clientX, e.clientY, e.target));
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', end);
+      bar.addEventListener('touchstart', e => { const t = e.touches[0]; start(t.clientX, t.clientY, e.target); }, { passive: true });
+      window.addEventListener('touchmove', e => { if (dragging) { const t = e.touches[0]; move(t.clientX, t.clientY); } }, { passive: true });
+      window.addEventListener('touchend', end);
+    }
+
+    function focusWin(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.z = ++state.topZ; state.activeWinId = id;
+      const el = document.getElementById(id);
+      if (el) el.style.zIndex = w.z;
+      setHint(APPS[w.appId].hint);
+      renderTaskbar();
+    }
+    function minimizeWin(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.minimized = true;
+      document.getElementById(id).style.display = 'none';
+      renderTaskbar();
+    }
+    function restoreWin(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.minimized = false;
+      document.getElementById(id).style.display = 'flex';
+      focusWin(id);
+    }
+    function toggleMaxWin(id) {
+      const w = state.windows.find(x => x.id === id);
+      if (!w) return;
+      w.maximized = !w.maximized;
+      applyWinRect(document.getElementById(id), w);
+    }
+    function closeWin(id) {
+      const i = state.windows.findIndex(x => x.id === id);
+      if (i === -1) return;
+      if (state.windows[i].cleanup) state.windows[i].cleanup();
+      state.windows.splice(i, 1);
+      const el = document.getElementById(id);
+      if (el) el.remove();
+      state.activeWinId = state.windows.length ? state.windows[state.windows.length - 1].id : null;
+      renderTaskbar();
+    }
+    function minimizeAll() {
+      const any = state.windows.some(w => !w.minimized);
+      state.windows.forEach(w => { w.minimized = any; document.getElementById(w.id).style.display = any ? 'none' : 'flex'; });
+      renderTaskbar();
+    }
+
+    function mountApp(w) {
+      const map = {
+        store: mountStore, excel: mountExcel, word: mountWord, ppt: mountPowerPoint,
+        vscode: mountVSCode, clock: mountClock, explorer: mountExplorer,
+        recycle: mountRecycle, settings: mountSettings, cmd: mountCMD,
+        notepad: mountNotepad, calc: mountCalc, paint: mountPaint,
+        taskmgr: mountTaskMgr, browser: mountBrowser, guide: (win) => renderGuide(win.id)
+      };
+      if (map[w.appId]) map[w.appId](w);
+    }
+
+    /* ============================================================
+       7. H₂O PLAY STORE (INSTALLABLE PC APPS)
+       ============================================================ */
+    function mountStore(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let cat = 'All', query = '';
+      const storeIds = ['excel', 'word', 'ppt', 'vscode', 'clock'];
+
+      const installApp = (appId, cardEl) => {
+        if (state.installed.includes(appId)) return;
+        const app = APPS[appId];
+        const actArea = cardEl.querySelector('.store-act');
+        let pct = 0;
+        actArea.innerHTML = `<div style="width:100%"><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px"><span class="st-lbl">Downloading...</span><span class="st-pct">0%</span></div><div style="height:6px;background:var(--bg-hover);border-radius:99px;overflow:hidden"><div class="st-bar" style="height:100%;width:0%;background:var(--accent);transition:0.1s"></div></div></div>`;
+        const iv = setInterval(() => {
+          pct += Math.floor(14 + Math.random() * 18);
+          if (pct >= 100) {
+            pct = 100;
+            clearInterval(iv);
+            actArea.querySelector('.st-bar').style.width = '100%';
+            actArea.querySelector('.st-lbl').textContent = 'Installing...';
+            actArea.querySelector('.st-pct').textContent = '100%';
+            setTimeout(() => {
+              if (!state.installed.includes(appId)) state.installed.push(appId);
+              saveState();
+              playChime();
+              renderDesktop(); renderStartMenu(); renderTaskbar();
+              showToast('✅ App Installed', `${app.name} আপনার Desktop ও Start Menu-তে যুক্ত হয়েছে!`);
+              if (appId === 'excel') completeTask('installExcel', '২. Play Store থেকে MS Excel ইনস্টল হয়েছে!');
+              if (appId === 'word') completeTask('installWord', '৩. Play Store থেকে MS Word ইনস্টল হয়েছে!');
+              render();
+            }, 350);
+          } else {
+            actArea.querySelector('.st-bar').style.width = pct + '%';
+            actArea.querySelector('.st-pct').textContent = `${Math.round(app.sizeMB * pct / 100)} / ${app.sizeMB} MB (${pct}%)`;
+          }
+        }, 140);
+      };
+
+      const uninstallApp = (appId) => {
+        state.installed = state.installed.filter(x => x !== appId);
+        state.windows.filter(win => win.appId === appId).forEach(win => closeWin(win.id));
+        saveState();
+        renderDesktop(); renderStartMenu(); renderTaskbar();
+        showToast('Uninstalled', `${APPS[appId].name} আনইনস্টল করা হয়েছে।`);
+        render();
+      };
+
+      const render = () => {
+        const list = storeIds.map(id => APPS[id]).filter(a =>
+          (cat === 'All' || a.category === cat) &&
+          (a.name.toLowerCase().includes(query) || a.desc.toLowerCase().includes(query))
+        );
+        body.innerHTML = `
+          <div style="padding:12px 14px;background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(37,99,235,0.16));border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:15px;font-weight:700">🛍️ H₂O Play Store — PC &amp; Office Apps</div>
+              <div style="font-size:11px;color:var(--text-muted)">এখান থেকে MS Excel, MS Word, PowerPoint ডাউনলোড করে পিসির মতো চালান</div>
+            </div>
+            <button id="${w.id}-alloffice" class="btn btn-primary">⬇️ Install All Office Apps</button>
+          </div>
+          <div style="padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--border)">
+            <input id="${w.id}-q" type="text" value="${query}" placeholder="Search apps..." style="flex:1;min-width:140px;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);outline:none;font-size:12px" />
+            ${['All', 'Office', 'Productivity', 'Developer'].map(c => `<button data-cat="${c}" class="btn ${cat === c ? 'btn-primary' : ''}">${c}</button>`).join('')}
+          </div>
+          <div style="padding:12px 14px;overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-content:start">
+            ${list.map(app => {
+              const inst = state.installed.includes(app.id);
+              return `
+                <div data-card="${app.id}" style="padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;gap:10px;align-items:center">
+                    <div style="width:44px;height:44px;flex-shrink:0">${app.svg}</div>
+                    <div style="min-width:0">
+                      <div style="font-weight:600;font-size:13px">${app.name}</div>
+                      <div style="font-size:10.5px;color:var(--text-muted)">${app.category} • ${app.rating} • ${app.sizeMB} MB</div>
+                    </div>
+                  </div>
+                  <div style="font-size:11px;color:var(--text-muted);line-height:1.4;flex:1">${app.desc}</div>
+                  <div class="store-act" style="display:flex;gap:6px;margin-top:4px">
+                    ${inst
+                      ? `<button data-open="${app.id}" class="btn btn-primary" style="flex:1">Open</button><button data-uninst="${app.id}" class="btn btn-danger">Uninstall</button>`
+                      : `<button data-inst="${app.id}" class="btn btn-primary" style="flex:1">⬇️ Install</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        body.querySelector(`#${w.id}-q`).oninput = e => { query = e.target.value.toLowerCase(); render(); };
+        body.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; render(); });
+        body.querySelectorAll('[data-inst]').forEach(b => b.onclick = () => installApp(b.dataset.inst, b.closest('[data-card]')));
+        body.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openApp(b.dataset.open));
+        body.querySelectorAll('[data-uninst]').forEach(b => b.onclick = () => uninstallApp(b.dataset.uninst));
+        body.querySelector(`#${w.id}-alloffice`).onclick = () => {
+          ['excel', 'word', 'ppt'].forEach(id => {
+            const card = body.querySelector(`[data-card="${id}"]`);
+            if (card && !state.installed.includes(id)) installApp(id, card);
+          });
+        };
+      };
+      render();
+    }
+
+    /* ============================================================
+       8. DESKTOP-GRADE MICROSOFT EXCEL (H₂O EXCEL 365)
+       ============================================================ */
+    function mountExcel(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+      let rowCount = 25;
+      let activeTab = 'Home';
+      let sel = { r: 1, c: 0 }; // 1-indexed row, 0-indexed col
+      let fileName = w.payload.file ? w.payload.file.name : 'Book1.xlsx.json';
+
+      // Cell store: { "A1": { raw: "100", bold: false, italic: false, underline: false, color: "", bg: "", align: "left", fmt: "" } }
+      let cells = {};
+      if (w.payload.file && w.payload.file.content) {
+        try { cells = JSON.parse(w.payload.file.content); } catch (e) {}
+      }
+
+      const cellKey = (r, c) => COLS[c] + r;
+      const getCell = (k) => cells[k] || { raw: '' };
+      const setCell = (k, patch) => { cells[k] = Object.assign({ raw: '' }, cells[k], patch); };
+
+      // Real Formula Evaluator
+      function evalCell(key, visited = new Set()) {
+        if (visited.has(key)) return '#CYCLE!';
+        visited.add(key);
+        const raw = (getCell(key).raw ?? '').toString().trim();
+        if (!raw.startsWith('=')) return raw;
+        try {
+          let expr = raw.slice(1).trim();
+
+          // Expand range helper
+          const getRangeNums = (startRef, endRef) => {
+            const m1 = startRef.match(/^([A-J])(\d+)$/i);
+            const m2 = endRef.match(/^([A-J])(\d+)$/i);
+            if (!m1 || !m2) return [];
+            const c1 = COLS.indexOf(m1[1].toUpperCase()), r1 = +m1[2];
+            const c2 = COLS.indexOf(m2[1].toUpperCase()), r2 = +m2[2];
+            const nums = [];
+            for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+              for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+                const v = parseFloat(evalCell(COLS[c] + r, new Set(visited)));
+                if (!isNaN(v)) nums.push(v);
+              }
+            }
+            return nums;
+          };
+
+          // Handle IF(cond, trueVal, falseVal)
+          const ifMatch = expr.match(/^IF\((.+?),(.+?),(.+?)\)$/i);
+          if (ifMatch) {
+            let cond = ifMatch[1].replace(/\b([A-J]\d+)\b/gi, (_, ref) => {
+              const v = evalCell(ref.toUpperCase(), new Set(visited));
+              return isNaN(parseFloat(v)) ? JSON.stringify(v) : parseFloat(v);
+            });
+            const res = Function('"use strict";return (' + cond + ')')();
+            return (res ? ifMatch[2] : ifMatch[3]).trim().replace(/^["']|["']$/g, '');
+          }
+
+          // Aggregate functions: SUM, AVERAGE, MAX, MIN, COUNT
+          expr = expr.replace(/\b(SUM|AVERAGE|MAX|MIN|COUNT)\(([A-J]\d+):([A-J]\d+)\)/gi, (_, fn, a, b) => {
+            const nums = getRangeNums(a, b);
+            const F = fn.toUpperCase();
+            if (F === 'SUM') return nums.reduce((s, x) => s + x, 0);
+            if (F === 'AVERAGE') return nums.length ? (nums.reduce((s, x) => s + x, 0) / nums.length) : 0;
+            if (F === 'MAX') return nums.length ? Math.max(...nums) : 0;
+            if (F === 'MIN') return nums.length ? Math.min(...nums) : 0;
+            if (F === 'COUNT') return nums.length;
+            return 0;
+          });
+
+          // Replace individual cell references
+          expr = expr.replace(/\b([A-J]\d+)\b/gi, (_, ref) => {
+            const v = parseFloat(evalCell(ref.toUpperCase(), new Set(visited)));
+            return isNaN(v) ? 0 : v;
+          });
+
+          const out = Function('"use strict";return (' + expr + ')')();
+          if (typeof out === 'number' && !isFinite(out)) return '#DIV/0!';
+          return typeof out === 'number' ? Number(out.toFixed(2)) : out;
+        } catch (e) {
+          return '#ERR!';
+        }
+      }
+
+      function formatDisplay(key) {
+        const c = getCell(key);
+        const val = evalCell(key);
+        if (val === '' || typeof val === 'string' && val.startsWith('#')) return val;
+        const num = parseFloat(val);
+        if (!isNaN(num) && c.fmt === 'bdt') return '৳ ' + num.toLocaleString();
+        if (!isNaN(num) && c.fmt === 'usd') return '$ ' + num.toLocaleString();
+        if (!isNaN(num) && c.fmt === 'pct') return (num * 100).toFixed(1) + '%';
+        return val;
+      }
+
+      function loadTemplate(type) {
+        cells = {};
+        if (type === 'shop') {
+          const data = [
+            ['পণ্য (Item)', 'দাম (Price)', 'পরিমাণ (Qty)', 'মোট (Total)'],
+            ['চাল (Rice 5kg)', '380', '3', '=B2*C2'],
+            ['তেল (Oil 2L)', '340', '2', '=B3*C3'],
+            ['চিনি (Sugar 1kg)', '135', '4', '=B4*C4'],
+            ['ডাল (Lentil 1kg)', '140', '2', '=B5*C5'],
+            ['সর্বমোট (Grand Total)', '', '=SUM(C2:C5)', '=SUM(D2:D5)']
+          ];
+          data.forEach((row, r) => row.forEach((v, c) => setCell(cellKey(r + 1, c), {
+            raw: v, bold: r === 0 || r === 5,
+            bg: r === 0 ? '#dcfce7' : (r === 5 ? '#fef9c3' : ''),
+            fmt: (r > 0 && (c === 1 || c === 3)) ? 'bdt' : ''
+          })));
+        } else if (type === 'budget') {
+          const data = [
+            ['খাত (Category)', 'বাজেট (Budget)', 'খরচ (Spent)', 'বাকি (Left)'],
+            ['বাসা ভাড়া', '8000', '8000', '=B2-C2'],
+            ['বাজার ও খাবার', '6000', '5200', '=B3-C3'],
+            ['যাতায়াত', '2000', '1650', '=B4-C4'],
+            ['ইন্টারনেট ও বিল', '1500', '1400', '=B5-C5'],
+            ['মোট (Total)', '=SUM(B2:B5)', '=SUM(C2:C5)', '=SUM(D2:D5)']
+          ];
+          data.forEach((row, r) => row.forEach((v, c) => setCell(cellKey(r + 1, c), {
+            raw: v, bold: r === 0 || r === 5,
+            bg: r === 0 ? '#dbeafe' : (r === 5 ? '#dcfce7' : ''),
+            fmt: (r > 0 && c > 0) ? 'bdt' : ''
+          })));
+        } else if (type === 'marksheet') {
+          const data = [
+            ['Student', 'Bangla', 'English', 'Math', 'Total', 'Average', 'Result'],
+            ['Rahim', '78', '82', '90', '=SUM(B2:D2)', '=AVERAGE(B2:D2)', '=IF(F2>=40,"Pass","Fail")'],
+            ['Karim', '65', '70', '75', '=SUM(B3:D3)', '=AVERAGE(B3:D3)', '=IF(F3>=40,"Pass","Fail")'],
+            ['Nusrat', '88', '91', '95', '=SUM(B4:D4)', '=AVERAGE(B4:D4)', '=IF(F4>=40,"Pass","Fail")'],
+            ['Tanvir', '32', '35', '38', '=SUM(B5:D5)', '=AVERAGE(B5:D5)', '=IF(F5>=40,"Pass","Fail")']
+          ];
+          data.forEach((row, r) => row.forEach((v, c) => setCell(cellKey(r + 1, c), {
+            raw: v, bold: r === 0 || c === 6,
+            bg: r === 0 ? '#e0e7ff' : ''
+          })));
+        }
+        render();
+        showToast('Excel Template Loaded', 'ফর্মুলাগুলো দেখতে যেকোনো Total সেলে ক্লিক করুন!');
+      }
+
+      const saveExcel = async () => {
+        const name = await showModal({ title: 'Save Excel Workbook', desc: 'Documents-এ সেভ করার নাম:', input: true, defaultValue: fileName });
+        if (!name) return;
+        const fname = name.endsWith('.xlsx.json') ? name : name + '.xlsx.json';
+        fileName = fname;
+        const idx = state.fs['Documents'].findIndex(f => f.name === fname);
+        const rec = { id: 'f_' + Date.now(), name: fname, type: 'excel', content: JSON.stringify(cells) };
+        if (idx >= 0) state.fs['Documents'][idx] = rec; else state.fs['Documents'].push(rec);
+        saveState();
+        const hasFormula = Object.values(cells).some(c => (c.raw || '').toString().startsWith('='));
+        if (hasFormula) completeTask('excelSave', '৪. আপনি Excel-এ ফর্মুলা ব্যবহার করে ফাইল সেভ করেছেন!');
+        showToast('Excel Saved', `"${fname}" Documents ফোল্ডারে সেভ হয়েছে।`);
+      };
+
+      const exportCSV = () => {
+        let csv = '';
+        for (let r = 1; r <= rowCount; r++) {
+          const line = COLS.map((_, c) => `"${String(evalCell(cellKey(r, c))).replace(/"/g, '""')}"`).join(',');
+          csv += line + '\n';
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = fileName.replace('.xlsx.json', '') + '.csv';
+        a.click();
+        showToast('CSV Exported', 'আপনার ফোনে .csv ফাইল ডাউনলোড শুরু হয়েছে।');
+      };
+
+      const render = () => {
+        const curKey = cellKey(sel.r, sel.c);
+        const cur = getCell(curKey);
+        let ribbon = '';
+        if (activeTab === 'Home') {
+          ribbon = `
+            <button data-act="bold" class="btn ${cur.bold ? 'btn-primary' : ''}"><b>B</b></button>
+            <button data-act="italic" class="btn ${cur.italic ? 'btn-primary' : ''}"><i>I</i></button>
+            <button data-act="underline" class="btn ${cur.underline ? 'btn-primary' : ''}"><u>U</u></button>
+            <input type="color" id="${w.id}-fg" value="${cur.color || '#0f172a'}" title="Text Color" style="width:24px;height:24px;border:none;background:none;cursor:pointer" />
+            <input type="color" id="${w.id}-bg" value="${cur.bg || '#ffffff'}" title="Fill Color" style="width:24px;height:24px;border:none;background:none;cursor:pointer" />
+            <button data-align="left" class="btn">⫷</button>
+            <button data-align="center" class="btn">☰</button>
+            <button data-align="right" class="btn">⫸</button>
+            <button data-fmt="bdt" class="btn">৳</button>
+            <button data-fmt="usd" class="btn">$</button>
+            <button data-fmt="pct" class="btn">%</button>
+            <button data-act="clear" class="btn btn-danger">Clear</button>
+            <button id="${w.id}-save" class="btn btn-primary" style="margin-left:auto">💾 Save</button>
+            <button id="${w.id}-csv" class="btn">⬇️ CSV</button>
+          `;
+        } else if (activeTab === 'Insert') {
+          ribbon = `
+            <button id="${w.id}-addrow" class="btn">+ Insert Row</button>
+            <button id="${w.id}-delrow" class="btn btn-danger">− Delete Row</button>
+          `;
+        } else if (activeTab === 'Formulas') {
+          ribbon = `
+            <button data-fn="SUM" class="btn btn-primary">Σ AutoSum</button>
+            <button data-fn="AVERAGE" class="btn">AVERAGE</button>
+            <button data-fn="MAX" class="btn">MAX</button>
+            <button data-fn="MIN" class="btn">MIN</button>
+            <button data-fn="COUNT" class="btn">COUNT</button>
+            <button data-fn="IF" class="btn">IF Condition</button>
+          `;
+        } else {
+          ribbon = `
+            <button data-tpl="shop" class="btn btn-primary">🛒 দোকানের হিসাব (Sales)</button>
+            <button data-tpl="budget" class="btn">💰 মাসিক বাজেট (Budget)</button>
+            <button data-tpl="marksheet" class="btn">🎓 স্টুডেন্ট মার্কশিট</button>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="excel-ribbon-tabs">
+            ${['Home', 'Insert', 'Formulas', 'Templates'].map(t => `<button data-tab="${t}" class="excel-tab ${activeTab === t ? 'active' : ''}">${t}</button>`).join('')}
+          </div>
+          <div class="ribbon-bar">${ribbon}</div>
+          <div class="excel-formula-bar">
+            <div style="min-width:44px;text-align:center;font-weight:700;padding:3px 6px;border-radius:4px;background:var(--bg-card);border:1px solid var(--border);font-size:11.5px">${curKey}</div>
+            <span style="font-style:italic;font-weight:700;color:var(--excel)">fx</span>
+            <input id="${w.id}-fx" type="text" value="${String(cur.raw || '').replace(/"/g, '&quot;')}" placeholder="মান অথবা ফর্মুলা লিখুন (যেমন =SUM(B2:B5))" style="flex:1;padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);outline:none;font-size:12px" />
+          </div>
+          <div class="excel-grid-wrap">
+            <table class="excel-table">
+              <thead><tr><th></th>${COLS.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${Array.from({ length: rowCount }, (_, ri) => {
+                  const r = ri + 1;
+                  return `<tr><th>${r}</th>${COLS.map((_, ci) => {
+                    const k = cellKey(r, ci);
+                    const cell = getCell(k);
+                    const isSel = sel.r === r && sel.c === ci;
+                    const st = `font-weight:${cell.bold ? '700' : '400'};font-style:${cell.italic ? 'italic' : 'normal'};text-decoration:${cell.underline ? 'underline' : 'none'};color:${cell.color || '#0f172a'};background:${cell.bg || '#fff'};text-align:${cell.align || 'left'}`;
+                    return `<td data-r="${r}" data-c="${ci}" class="excel-cell ${isSel ? 'selected' : ''}" style="${st}">${formatDisplay(k)}</td>`;
+                  }).join('')}</tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        const fx = body.querySelector(`#${w.id}-fx`);
+        fx.onchange = () => { setCell(curKey, { raw: fx.value }); render(); };
+        fx.onkeydown = (e) => {
+          if (e.key === 'Enter') { setCell(curKey, { raw: fx.value }); sel.r = Math.min(rowCount, sel.r + 1); render(); body.querySelector(`#${w.id}-fx`).focus(); }
+          if (e.key === 'Tab') { e.preventDefault(); setCell(curKey, { raw: fx.value }); sel.c = (sel.c + 1) % COLS.length; render(); body.querySelector(`#${w.id}-fx`).focus(); }
+          if (e.key === 'Escape') { render(); }
+          if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveExcel(); }
+        };
+
+        body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
+        body.querySelectorAll('.excel-cell').forEach(td => {
+          td.onclick = () => { sel = { r: +td.dataset.r, c: +td.dataset.c }; render(); body.querySelector(`#${w.id}-fx`).focus(); };
+        });
+
+        body.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+          const a = b.dataset.act;
+          if (a === 'clear') setCell(curKey, { raw: '', bold: false, italic: false, underline: false, bg: '', fmt: '' });
+          else setCell(curKey, { [a]: !cur[a] });
+          render();
+        });
+        body.querySelectorAll('[data-align]').forEach(b => b.onclick = () => { setCell(curKey, { align: b.dataset.align }); render(); });
+        body.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { setCell(curKey, { fmt: cur.fmt === b.dataset.fmt ? '' : b.dataset.fmt }); render(); });
+        const fg = body.querySelector(`#${w.id}-fg`); if (fg) fg.oninput = () => { setCell(curKey, { color: fg.value }); render(); };
+        const bg = body.querySelector(`#${w.id}-bg`); if (bg) bg.oninput = () => { setCell(curKey, { bg: bg.value }); render(); };
+        const sv = body.querySelector(`#${w.id}-save`); if (sv) sv.onclick = saveExcel;
+        const cs = body.querySelector(`#${w.id}-csv`); if (cs) cs.onclick = exportCSV;
+        const ar = body.querySelector(`#${w.id}-addrow`); if (ar) ar.onclick = () => { rowCount++; render(); };
+        const dr = body.querySelector(`#${w.id}-delrow`); if (dr) dr.onclick = () => { if (rowCount > 5) rowCount--; render(); };
+
+        body.querySelectorAll('[data-fn]').forEach(b => b.onclick = () => {
+          const fn = b.dataset.fn;
+          const col = COLS[sel.c];
+          const fStr = fn === 'IF' ? `=IF(${col}${Math.max(1, sel.r - 1)}>=40,"Pass","Fail")` : `=${fn}(${col}2:${col}${Math.max(2, sel.r - 1)})`;
+          setCell(curKey, { raw: fStr });
+          render();
+        });
+        body.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => loadTemplate(b.dataset.tpl));
+      };
+      render();
+    }
+
+    /* ============================================================
+       9. DESKTOP-GRADE MICROSOFT WORD (H₂O WORD 365)
+       ============================================================ */
+    function mountWord(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let activeTab = 'Home', zoom = 100, landscape = false, margin = 44;
+      let fileName = w.payload.file ? w.payload.file.name : 'Document1.docx.html';
+      let htmlContent = (w.payload.file && w.payload.file.content) || `<h2>Welcome to Microsoft Word (H₂O Word 365)</h2><p>এখানে আপনি পিসির মতো চিঠি, সিভি (CV) বা যেকোনো ডকুমেন্ট লিখতে পারবেন। উপরের <b>Templates</b> ট্যাব থেকে রেডিমেড ফরম্যাটও লোড করতে পারেন।</p>`;
+
+      const templates = {
+        blank: `<p>এখানে লেখা শুরু করুন...</p>`,
+        job: `<h3>Application for the Post of Junior Computer Operator</h3><p>Date: ${new Date().toLocaleDateString()}</p><p><b>To,<br>The HR Manager,<br>H₂O Tech Ltd.</b></p><p>Dear Sir/Madam,</p><p>With due respect, I would like to apply for the position of Junior Computer Operator in your esteemed organization. I have practical skills in Microsoft Word, Excel, PowerPoint, and Windows 11.</p><p>I hope you will kindly grant me an opportunity for an interview.</p><p>Sincerely yours,<br><b>H₂O User</b></p>`,
+        cv: `<h1 style="margin:0;color:#185ABD">H₂O USER</h1><p style="margin:2px 0 12px;color:#475569">Email: h2ouser@example.com | Phone: +880 1700-000000 | Bangladesh</p><hr><h3>Objective</h3><p>Motivated learner seeking an office administration role utilizing Windows 11, MS Word, and MS Excel.</p><h3>Skills</h3><ul><li>Microsoft Word (Formatting, Tables, Letters)</li><li>Microsoft Excel (SUM, AVERAGE, IF Formulas)</li><li>Windows 11 File Management &amp; CMD</li></ul>`,
+        bangla: `<p>তারিখ: ${new Date().toLocaleDateString()}</p><p>বরাবর,<br>প্রধান শিক্ষক / ব্যবস্থাপক,<br>প্রতিষ্ঠানের নাম।</p><p><b>বিষয়: ছুটির জন্য আবেদনপত্র।</b></p><p>জনাব,</p><p>বিনীত নিবেদন এই যে, আমি অসুস্থতার কারণে আগামী ২ দিন উপস্থিত থাকতে পারবো না। অতএব, আমাকে উক্ত ২ দিনের ছুটি মঞ্জুর করলে বাধিত থাকবো।</p><p>নিবেদক,<br><b>আপনার নাম</b></p>`
+      };
+
+      const renderShell = () => {
+        let ribbon = '';
+        if (activeTab === 'Home') {
+          ribbon = `
+            <select id="${w.id}-font" class="btn"><option value="Segoe UI">Calibri / Segoe</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Georgia">Georgia</option><option value="monospace">Monospace</option></select>
+            <button data-cmd="bold" class="btn"><b>B</b></button>
+            <button data-cmd="italic" class="btn"><i>I</i></button>
+            <button data-cmd="underline" class="btn"><u>U</u></button>
+            <button data-cmd="strikeThrough" class="btn"><s>S</s></button>
+            <input type="color" id="${w.id}-fc" value="#0f172a" title="Text Color" style="width:24px;height:24px;border:none;background:none" />
+            <button data-cmd="justifyLeft" class="btn">⫷</button>
+            <button data-cmd="justifyCenter" class="btn">☰</button>
+            <button data-cmd="justifyRight" class="btn">⫸</button>
+            <button data-cmd="insertUnorderedList" class="btn">• List</button>
+            <button data-cmd="insertOrderedList" class="btn">1. List</button>
+            <button data-cmd="undo" class="btn">↶</button>
+            <button data-cmd="redo" class="btn">↷</button>
+            <button id="${w.id}-save" class="btn btn-primary" style="margin-left:auto">💾 Save</button>
+            <button id="${w.id}-doc" class="btn">⬇️ .doc</button>
+          `;
+        } else if (activeTab === 'Insert') {
+          ribbon = `
+            <button id="${w.id}-tbl" class="btn btn-primary">⊞ Insert 3×3 Table</button>
+            <button id="${w.id}-hr" class="btn">― Divider</button>
+            <button id="${w.id}-date" class="btn">📅 Current Date</button>
+            <button id="${w.id}-box" class="btn">📦 Callout Box</button>
+          `;
+        } else if (activeTab === 'Layout') {
+          ribbon = `
+            <button data-m="24" class="btn">Narrow Margin</button>
+            <button data-m="44" class="btn">Normal Margin</button>
+            <button data-m="68" class="btn">Wide Margin</button>
+            <button id="${w.id}-orient" class="btn btn-primary">📄 ${landscape ? 'Landscape A4' : 'Portrait A4'}</button>
+            <span style="font-size:11px;margin-left:6px">Zoom:</span>
+            <input id="${w.id}-zoom" type="range" min="60" max="125" value="${zoom}" style="width:80px;accent-color:var(--word)" />
+          `;
+        } else {
+          ribbon = `
+            <button data-tpl="blank" class="btn">📄 Blank</button>
+            <button data-tpl="job" class="btn btn-primary">✉️ Job Application</button>
+            <button data-tpl="cv" class="btn">👤 Modern CV</button>
+            <button data-tpl="bangla" class="btn">🇧🇩 বাংলা আবেদনপত্র</button>
+          `;
+        }
+
+        const existingPage = body.querySelector(`#${w.id}-page`);
+        if (existingPage) htmlContent = existingPage.innerHTML;
+
+        body.innerHTML = `
+          <div class="word-ribbon-tabs">
+            ${['Home', 'Insert', 'Layout', 'Templates'].map(t => `<button data-tab="${t}" class="word-tab ${activeTab === t ? 'active' : ''}">${t}</button>`).join('')}
+          </div>
+          <div class="ribbon-bar">${ribbon}</div>
+          <div class="word-workspace">
+            <div id="${w.id}-page" class="word-page ${landscape ? 'landscape' : ''}" contenteditable="true" style="padding:${margin}px;transform:scale(${zoom / 100})">${htmlContent}</div>
+          </div>
+          <div style="padding:3px 10px;background:var(--word);color:#fff;font-size:11px;display:flex;justify-content:space-between">
+            <span id="${w.id}-stats">Words: 0 | Chars: 0</span>
+            <span>${fileName} • Zoom ${zoom}%</span>
+          </div>
+        `;
+
+        const page = body.querySelector(`#${w.id}-page`);
+        const updateStats = () => {
+          const txt = (page.innerText || '').trim();
+          const words = txt ? txt.split(/\s+/).length : 0;
+          body.querySelector(`#${w.id}-stats`).textContent = `Words: ${words} | Chars: ${txt.length}`;
+        };
+        page.oninput = updateStats; updateStats();
+
+        body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderShell(); });
+        body.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => { page.focus(); document.execCommand(b.dataset.cmd, false, null); });
+        const fnt = body.querySelector(`#${w.id}-font`); if (fnt) fnt.onchange = () => { page.focus(); document.execCommand('fontName', false, fnt.value); };
+        const fc = body.querySelector(`#${w.id}-fc`); if (fc) fc.oninput = () => { page.focus(); document.execCommand('foreColor', false, fc.value); };
+
+        const tbl = body.querySelector(`#${w.id}-tbl`);
+        if (tbl) tbl.onclick = () => { page.focus(); document.execCommand('insertHTML', false, `<table><tr><th>Header 1</th><th>Header 2</th><th>Header 3</th></tr><tr><td>Data 1</td><td>Data 2</td><td>Data 3</td></tr><tr><td>Data 4</td><td>Data 5</td><td>Data 6</td></tr></table><p></p>`); };
+        const hr = body.querySelector(`#${w.id}-hr`); if (hr) hr.onclick = () => { page.focus(); document.execCommand('insertHorizontalRule'); };
+        const dt = body.querySelector(`#${w.id}-date`); if (dt) dt.onclick = () => { page.focus(); document.execCommand('insertText', false, new Date().toLocaleDateString()); };
+        const bx = body.querySelector(`#${w.id}-box`); if (bx) bx.onclick = () => { page.focus(); document.execCommand('insertHTML', false, `<div style="border-left:4px solid #185ABD;background:#eff6ff;padding:10px;margin:8px 0">Important note here...</div><p></p>`); };
+
+        body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { margin = +b.dataset.m; renderShell(); });
+        const ori = body.querySelector(`#${w.id}-orient`); if (ori) ori.onclick = () => { landscape = !landscape; renderShell(); };
+        const zm = body.querySelector(`#${w.id}-zoom`); if (zm) zm.oninput = () => { zoom = +zm.value; page.style.transform = `scale(${zoom / 100})`; };
+        body.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { htmlContent = templates[b.dataset.tpl]; page.innerHTML = htmlContent; updateStats(); });
+
+        const sv = body.querySelector(`#${w.id}-save`);
+        if (sv) sv.onclick = async () => {
+          const name = await showModal({ title: 'Save Word Document', desc: 'Documents-এ সেভ করার নাম:', input: true, defaultValue: fileName });
+          if (!name) return;
+          const fname = name.endsWith('.docx.html') ? name : name + '.docx.html';
+          fileName = fname;
+          const idx = state.fs['Documents'].findIndex(f => f.name === fname);
+          const rec = { id: 'f_' + Date.now(), name: fname, type: 'word', content: page.innerHTML };
+          if (idx >= 0) state.fs['Documents'][idx] = rec; else state.fs['Documents'].push(rec);
+          saveState();
+          completeTask('wordSave', '৫. আপনি MS Word-এ ডকুমেন্ট লিখে সেভ করেছেন!');
+          showToast('Word Saved', `"${fname}" Documents ফোল্ডারে সেভ হয়েছে।`);
+        };
+        const dc = body.querySelector(`#${w.id}-doc`);
+        if (dc) dc.onclick = () => {
+          const docHtml = `<html><head><meta charset="utf-8"></head><body>${page.innerHTML}</body></html>`;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([docHtml], { type: 'application/msword' }));
+          a.download = fileName.replace('.docx.html', '') + '.doc';
+          a.click();
+          showToast('Word Exported', 'আপনার ফোনে .doc ফাইল ডাউনলোড শুরু হয়েছে।');
+        };
+      };
+      renderShell();
+    }
+
+    /* ============================================================
+       10. POWERPOINT (H₂O SLIDES), VS CODE LITE & CLOCK
+       ============================================================ */
+    let activeSlideshow = { slides: [], idx: 0 };
+    function stepSlideshow(d) {
+      activeSlideshow.idx = Math.max(0, Math.min(activeSlideshow.slides.length - 1, activeSlideshow.idx + d));
+      renderSlideshow();
+    }
+    function renderSlideshow() {
+      const s = activeSlideshow.slides[activeSlideshow.idx];
+      const cvs = document.getElementById('slideshow-canvas');
+      cvs.style.background = s.bg; cvs.style.color = s.fg;
+      cvs.innerHTML = `<h1 style="font-size:clamp(24px,4vw,44px);margin:0 0 14px">${s.title}</h1><div style="font-size:clamp(14px,2vw,22px);white-space:pre-wrap;opacity:0.9">${s.body}</div>`;
+      document.getElementById('slideshow-counter').textContent = `${activeSlideshow.idx + 1} / ${activeSlideshow.slides.length}`;
+    }
+    function exitSlideshow() { document.getElementById('slideshow-screen').classList.add('hidden'); }
+
+    function mountPowerPoint(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const themes = [
+        { name: 'Dark Sky', bg: 'linear-gradient(135deg,#0f172a,#1e3a8a)', fg: '#fff' },
+        { name: 'Clean White', bg: '#ffffff', fg: '#0f172a' },
+        { name: 'Sunset', bg: 'linear-gradient(135deg,#7c2d12,#be185d)', fg: '#fff' },
+        { name: 'Emerald', bg: 'linear-gradient(135deg,#064e3b,#047857)', fg: '#fff' }
+      ];
+      let slides = [
+        { title: 'H₂O OS 11 Presentation', body: '• ফোনে থেকেই পিসির মতো প্রেজেন্টেশন তৈরি করুন\n• Present বাটনে ক্লিক করে স্লাইডশো দেখুন', bg: themes[0].bg, fg: themes[0].fg }
+      ];
+      let cur = 0;
+
+      const render = () => {
+        const s = slides[cur];
+        body.innerHTML = `
+          <div class="ribbon-bar" style="background:var(--ppt);color:#fff">
+            <button id="${w.id}-add" class="btn" style="background:rgba(255,255,255,0.2);color:#fff">+ New Slide</button>
+            <button id="${w.id}-del" class="btn" style="background:rgba(255,255,255,0.2);color:#fff">🗑️ Delete</button>
+            ${themes.map((t, i) => `<button data-th="${i}" class="btn" style="background:rgba(255,255,255,0.18);color:#fff">${t.name}</button>`).join('')}
+            <button id="${w.id}-play" class="btn btn-primary" style="margin-left:auto">▶ Present</button>
+          </div>
+          <div style="display:flex;flex:1;overflow:hidden">
+            <div style="width:120px;border-right:1px solid var(--border);padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+              ${slides.map((sl, i) => `<button data-si="${i}" style="aspect-ratio:16/9;border-radius:6px;border:2px solid ${i === cur ? 'var(--ppt)' : 'var(--border)'};background:${sl.bg};color:${sl.fg};font-size:9px;padding:4px;text-align:left;overflow:hidden;cursor:pointer"><b>${i + 1}.</b> ${sl.title}</button>`).join('')}
+            </div>
+            <div style="flex:1;padding:16px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.25);overflow:auto">
+              <div style="width:100%;max-width:620px;aspect-ratio:16/9;border-radius:10px;padding:24px;background:${s.bg};color:${s.fg};display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.45)">
+                <input id="${w.id}-st" value="${s.title.replace(/"/g, '&quot;')}" style="background:transparent;border:none;color:inherit;font-size:22px;font-weight:700;outline:none;width:100%" />
+                <textarea id="${w.id}-sb" style="flex:1;background:transparent;border:none;color:inherit;font-size:14px;outline:none;resize:none;font-family:inherit">${s.body}</textarea>
+              </div>
+            </div>
+          </div>
+        `;
+        body.querySelector(`#${w.id}-st`).oninput = e => slides[cur].title = e.target.value;
+        body.querySelector(`#${w.id}-sb`).oninput = e => slides[cur].body = e.target.value;
+        body.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { cur = +b.dataset.si; render(); });
+        body.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { const t = themes[+b.dataset.th]; slides[cur].bg = t.bg; slides[cur].fg = t.fg; render(); });
+        body.querySelector(`#${w.id}-add`).onclick = () => { slides.push({ title: 'Slide ' + (slides.length + 1), body: '• পয়েন্ট লিখুন...', bg: themes[0].bg, fg: themes[0].fg }); cur = slides.length - 1; render(); };
+        body.querySelector(`#${w.id}-del`).onclick = () => { if (slides.length > 1) { slides.splice(cur, 1); cur = Math.max(0, cur - 1); render(); } };
+        body.querySelector(`#${w.id}-play`).onclick = () => {
+          activeSlideshow = { slides, idx: cur };
+          document.getElementById('slideshow-screen').classList.remove('hidden');
+          renderSlideshow();
+        };
+      };
+      render();
+    }
+
+    function mountVSCode(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const sample = `<style>\n  body { font-family: sans-serif; text-align: center; padding: 30px; background: #0f172a; color: #38bdf8; }\n  button { padding: 8px 16px; border-radius: 8px; border: none; background: #38bdf8; color: #020617; font-weight: bold; }\n</style>\n<h1>Hello H₂O OS! 💧</h1>\n<button onclick="this.textContent='Clicked!'">Click Me</button>`;
+      body.innerHTML = `
+        <div class="ribbon-bar" style="background:#1e1e1e">
+          <span style="font-weight:600;color:#38bdf8">index.html</span>
+          <button id="${w.id}-run" class="btn btn-primary" style="margin-left:auto">▶ Run Live Preview</button>
+        </div>
+        <div style="display:flex;flex:1;overflow:hidden">
+          <textarea id="${w.id}-code" style="flex:1;background:#1e1e1e;color:#d4d4d4;font-family:monospace;font-size:12px;padding:10px;border:none;outline:none;resize:none">${sample}</textarea>
+          <iframe id="${w.id}-prev" style="flex:1;background:#fff;border:none;border-left:1px solid var(--border)"></iframe>
+        </div>
+      `;
+      const run = () => { body.querySelector(`#${w.id}-prev`).srcdoc = body.querySelector(`#${w.id}-code`).value; };
+      body.querySelector(`#${w.id}-run`).onclick = run;
+      run();
+    }
+
+    function mountClock(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let ms = 0, running = false;
+      body.innerHTML = `
+        <div style="padding:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+          <div style="font-size:12px;color:var(--text-muted)">Local Time (Bangladesh)</div>
+          <div id="${w.id}-now" style="font-size:32px;font-weight:700;color:var(--accent)">--:--:--</div>
+          <hr style="width:100%;border:none;border-top:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--text-muted)">Stopwatch</div>
+          <div id="${w.id}-sw" style="font-size:28px;font-family:monospace">00:00.0</div>
+          <div style="display:flex;gap:8px">
+            <button id="${w.id}-st" class="btn btn-primary">Start / Pause</button>
+            <button id="${w.id}-rs" class="btn">Reset</button>
+          </div>
+        </div>
+      `;
+      const iv = setInterval(() => {
+        const nowEl = body.querySelector(`#${w.id}-now`);
+        if (nowEl) nowEl.textContent = new Date().toLocaleTimeString();
+        if (running) {
+          ms += 100;
+          const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+          body.querySelector(`#${w.id}-sw`).textContent = `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`;
+        }
+      }, 100);
+      body.querySelector(`#${w.id}-st`).onclick = () => running = !running;
+      body.querySelector(`#${w.id}-rs`).onclick = () => { running = false; ms = 0; body.querySelector(`#${w.id}-sw`).textContent = '00:00.0'; };
+      w.cleanup = () => clearInterval(iv);
+    }
+
+    /* ============================================================
+       11. CORE OS APPS (EXPLORER, RECYCLE, SETTINGS, CMD, ETC.)
+       ============================================================ */
+    function mountExplorer(w) {
+      let path = w.payload.path || 'Documents';
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        const items = state.fs[path] || [];
+        body.innerHTML = `
+          <div class="ribbon-bar">
+            <button id="${w.id}-nf" class="btn btn-primary">+ Folder</button>
+            <div style="flex:1;padding:4px 8px;border-radius:6px;background:var(--bg-card);font-size:11.5px">This PC &gt; ${path}</div>
+          </div>
+          <div style="display:flex;flex:1;overflow:hidden">
+            <div style="width:125px;border-right:1px solid var(--border);padding:6px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
+              ${Object.keys(state.fs).map(p => `<button data-p="${p}" class="btn ${p === path ? 'btn-primary' : ''}" style="justify-content:flex-start">${p.includes('Disk') ? '💽' : '📁'} ${p}</button>`).join('')}
+            </div>
+            <div style="flex:1;padding:10px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;align-content:start">
+              ${items.length === 0 ? `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px">ফোল্ডারটি খালি</div>` : items.map((it, i) => `
+                <div style="padding:8px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px">
+                  <button data-op="${i}" style="border:none;background:none;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;flex:1;text-align:left;cursor:pointer">
+                    <span style="font-size:18px">${it.type === 'folder' ? '📁' : it.type === 'excel' ? '📗' : it.type === 'word' ? '📘' : '📄'}</span>
+                    <span style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.name}</span>
+                  </button>
+                  <button data-dl="${i}" class="btn btn-danger" style="padding:3px 6px">🗑️</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { path = b.dataset.p; render(); });
+        body.querySelector(`#${w.id}-nf`).onclick = async () => {
+          const n = await showModal({ title: 'New Folder', desc: 'ফোল্ডারের নাম:', input: true, defaultValue: 'New Folder' });
+          if (n) { state.fs[path].push({ id: 'f_' + Date.now(), name: n, type: 'folder' }); saveState(); render(); }
+        };
+        body.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+          const it = items[+b.dataset.op];
+          if (it.type === 'excel') { completeTask('openDoc', '৬. File Explorer থেকে ফাইল ওপেন করেছেন!'); openApp('excel', { title: it.name, file: it }); }
+          else if (it.type === 'word') { completeTask('openDoc', '৬. File Explorer থেকে ফাইল ওপেন করেছেন!'); openApp('word', { title: it.name, file: it }); }
+          else if (it.type === 'txt') { completeTask('openDoc', '৬. File Explorer থেকে ফাইল ওপেন করেছেন!'); openApp('notepad', { title: it.name, file: it }); }
+          else showToast('Folder', `"${it.name}" ফোল্ডারটি খালি আছে।`);
+        });
+        body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+          const [rem] = items.splice(+b.dataset.dl, 1);
+          state.bin.push({ ...rem, origin: path });
+          saveState(); showToast('Deleted', `"${rem.name}" Recycle Bin-এ গেছে।`); render();
+        });
+      };
+      render();
+    }
+
+    function mountRecycle(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        body.innerHTML = `
+          <div class="ribbon-bar">
+            <span>Deleted Items (${state.bin.length})</span>
+            <button id="${w.id}-emp" class="btn btn-danger" style="margin-left:auto">Empty Bin</button>
+          </div>
+          <div style="padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto">
+            ${state.bin.length === 0 ? `<div style="text-align:center;color:var(--text-muted);padding:24px">Recycle Bin খালি</div>` : state.bin.map((it, i) => `
+              <div style="padding:8px 10px;border-radius:8px;background:var(--bg-card);display:flex;justify-content:space-between;align-items:center">
+                <span>${it.name} <small style="color:var(--text-muted)">(${it.origin})</small></span>
+                <button data-res="${i}" class="btn btn-primary">Restore</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        body.querySelector(`#${w.id}-emp`).onclick = () => { state.bin = []; saveState(); render(); };
+        body.querySelectorAll('[data-res]').forEach(b => b.onclick = () => {
+          const [it] = state.bin.splice(+b.dataset.res, 1);
+          (state.fs[it.origin] || state.fs['Documents']).push(it);
+          saveState(); showToast('Restored', it.name); render();
+        });
+      };
+      render();
+    }
+
+    function mountSettings(w) {
+      completeTask('cmdOrSettings', '৭. আপনি Settings অ্যাপ ব্যবহার করেছেন!');
+      let tab = w.payload.tab || 'display';
+      const body = document.getElementById(`${w.id}-body`);
+      const wps = [
+        { id: 'wp-bloom', n: 'H₂O Bloom' }, { id: 'wp-cyan', n: 'Cyan Wave' },
+        { id: 'wp-aqua', n: 'Dark Aqua' }, { id: 'wp-sunset', n: 'Sunset' }, { id: 'wp-mint', n: 'Mint Light' }
+      ];
+      const render = () => {
+        let pane = '';
+        if (tab === 'display') {
+          pane = `
+            <h3 style="margin-top:0">🖥️ Display &amp; Rotation (আড়াআড়ি ডিসপ্লে)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+              <button onclick="setRotation('auto')" class="btn ${state.settings.rotation === 'auto' ? 'btn-primary' : ''}">Auto (0°)</button>
+              <button onclick="setRotation('90')" class="btn ${state.settings.rotation === '90' ? 'btn-primary' : ''}">Landscape 90° (আড়াআড়ি)</button>
+              <button onclick="setRotation('270')" class="btn ${state.settings.rotation === '270' ? 'btn-primary' : ''}">Landscape 270°</button>
+              <button onclick="enterFullscreenLandscape()" class="btn btn-primary">⛶ Fullscreen Landscape</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+              <span>Brightness:</span>
+              <input type="range" min="35" max="100" value="${state.settings.brightness}" oninput="setBrightness(this.value)" />
+            </div>
+            <button onclick="toggleSetting('nightLight')" class="btn">☀️ Toggle Night Light</button>
+          `;
+        } else if (tab === 'personalization') {
+          pane = `
+            <h3 style="margin-top:0">🎨 Personalization</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:14px">
+              ${wps.map(wp => `<button data-wp="${wp.id}" class="${wp.id}" style="height:58px;border-radius:8px;border:2px solid ${state.settings.wallpaper === wp.id ? 'var(--accent)' : 'transparent'};color:#fff;font-size:11px;font-weight:600;cursor:pointer">${wp.n}</button>`).join('')}
+            </div>
+            <div style="display:flex;gap:8px">
+              <button onclick="toggleTheme()" class="btn btn-primary">Theme: ${state.settings.theme}</button>
+              <button id="${w.id}-al" class="btn">Taskbar: ${state.settings.taskbarAlign}</button>
+            </div>
+          `;
+        } else if (tab === 'apps') {
+          pane = `
+            <h3 style="margin-top:0">📦 Installed Store Apps</h3>
+            ${state.installed.length === 0 ? `<p style="color:var(--text-muted)">কোনো অ্যাপ ইনস্টল করা নেই। Play Store থেকে ইনস্টল করুন।</p>` :
+              state.installed.map(id => `<div style="display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:var(--bg-card);margin-bottom:6px"><span>${APPS[id].name}</span><button data-un="${id}" class="btn btn-danger">Uninstall</button></div>`).join('')}
+          `;
+        } else {
+          pane = `
+            <h3 style="margin-top:0">💧 About H₂O OS 11</h3>
+            <p>OS: H₂O OS 11 Pro (Mobile-Ready Windows 11 &amp; Office Simulator)<br>Processor: H₂O Quantum i7 (Simulated)<br>RAM: 16.0 GB</p>
+            <button id="${w.id}-rst" class="btn btn-danger">Reset All Data &amp; Progress</button>
+          `;
+        }
+        body.innerHTML = `
+          <div style="display:flex;flex:1;overflow:hidden">
+            <div style="width:130px;border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:4px">
+              ${[['display', '🖥️ Display'], ['personalization', '🎨 Personalize'], ['apps', '📦 Apps'], ['about', 'ℹ️ About']].map(([id, lbl]) => `<button data-st="${id}" class="btn ${tab === id ? 'btn-primary' : ''}" style="justify-content:flex-start">${lbl}</button>`).join('')}
+            </div>
+            <div style="flex:1;padding:14px;overflow-y:auto">${pane}</div>
+          </div>
+        `;
+        body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { tab = b.dataset.st; render(); });
+        body.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { state.settings.wallpaper = b.dataset.wp; applySettings(); render(); });
+        const al = body.querySelector(`#${w.id}-al`); if (al) al.onclick = () => { state.settings.taskbarAlign = state.settings.taskbarAlign === 'center' ? 'left' : 'center'; applySettings(); render(); };
+        body.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { state.installed = state.installed.filter(x => x !== b.dataset.un); saveState(); renderDesktop(); renderStartMenu(); renderTaskbar(); render(); });
+        const rst = body.querySelector(`#${w.id}-rst`); if (rst) rst.onclick = async () => { if (await showModal({ title: 'Reset H₂O OS?', desc: 'সব ডেটা মুছে যাবে।' })) { localStorage.clear(); location.reload(); } };
+      };
+      render();
+    }
+
+    function mountCMD(w) {
+      completeTask('cmdOrSettings', '৭. আপনি Command Prompt (CMD) ব্যবহার করেছেন!');
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `
+        <div id="${w.id}-t" style="flex:1;background:#0c0c0c;color:#e2e8f0;font-family:monospace;font-size:12px;padding:10px;overflow-y:auto">
+          <div id="${w.id}-o" style="white-space:pre-wrap">H₂O OS [Version 11.0.22621]\nType 'help' for commands (dir, ver, ipconfig, date, cls, color).</div>
+          <div style="display:flex;gap:6px;margin-top:6px"><span style="color:#38bdf8">C:\\Users\\H2O&gt;</span><input id="${w.id}-i" style="flex:1;background:none;border:none;color:#fff;outline:none;font-family:monospace" /></div>
+        </div>
+      `;
+      const out = body.querySelector(`#${w.id}-o`), inp = body.querySelector(`#${w.id}-i`), t = body.querySelector(`#${w.id}-t`);
+      t.onclick = () => inp.focus();
+      const pr = s => { const d = document.createElement('div'); d.textContent = s; out.appendChild(d); t.scrollTop = t.scrollHeight; };
+      inp.onkeydown = e => {
+        if (e.key !== 'Enter') return;
+        const raw = inp.value.trim(); inp.value = ''; pr('C:\\Users\\H2O> ' + raw);
+        const [c, ...a] = raw.split(' '); const cmd = (c || '').toLowerCase();
+        if (cmd === 'help') pr('help, dir, cls, ver, date, time, whoami, ipconfig, mkdir [name], echo [text], color, exit');
+        else if (cmd === 'dir') pr(state.fs['Documents'].map(f => (f.type === 'folder' ? '<DIR> ' : '      ') + f.name).join('\n') || '(Empty)');
+        else if (cmd === 'cls') out.innerHTML = '';
+        else if (cmd === 'ver') pr('H₂O OS 11.0.22621');
+        else if (cmd === 'date') pr(new Date().toLocaleDateString());
+        else if (cmd === 'time') pr(new Date().toLocaleTimeString());
+        else if (cmd === 'whoami') pr('h2o-pc\\h2o_user');
+        else if (cmd === 'ipconfig') pr('IPv4 Address: 192.168.1.104\nSubnet Mask: 255.255.255.0');
+        else if (cmd === 'echo') pr(a.join(' '));
+        else if (cmd === 'mkdir' && a[0]) { state.fs['Documents'].push({ id: 'f_' + Date.now(), name: a[0], type: 'folder' }); saveState(); pr('Created ' + a[0]); }
+        else if (cmd === 'color') t.style.color = t.style.color === 'rgb(52, 211, 153)' ? '#e2e8f0' : '#34d399';
+        else if (cmd === 'exit') closeWin(w.id);
+        else if (cmd) pr(`'${cmd}' is not recognized. Type 'help'.`);
+      };
+    }
+
+    function mountNotepad(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let fn = w.payload.file ? w.payload.file.name : 'Note.txt';
+      body.innerHTML = `
+        <div class="ribbon-bar"><button id="${w.id}-sv" class="btn btn-primary">💾 Save to Documents</button><span style="font-size:11px;color:var(--text-muted)">${fn}</span></div>
+        <textarea id="${w.id}-ta" style="flex:1;padding:10px;background:transparent;color:var(--text);border:none;outline:none;resize:none;font-family:monospace">${w.payload.file ? w.payload.file.content : ''}</textarea>
+      `;
+      body.querySelector(`#${w.id}-sv`).onclick = async () => {
+        const n = await showModal({ title: 'Save Text File', desc: 'ফাইলের নাম:', input: true, defaultValue: fn });
+        if (!n) return;
+        const fname = n.endsWith('.txt') ? n : n + '.txt';
+        const idx = state.fs['Documents'].findIndex(f => f.name === fname);
+        const rec = { id: 'f_' + Date.now(), name: fname, type: 'txt', content: body.querySelector(`#${w.id}-ta`).value };
+        if (idx >= 0) state.fs['Documents'][idx] = rec; else state.fs['Documents'].push(rec);
+        saveState(); showToast('Saved', fname);
+      };
+    }
+
+    function mountCalc(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let ex = '';
+      const ks = ['C', '⌫', '%', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '='];
+      body.innerHTML = `
+        <div style="padding:10px;display:flex;flex-direction:column;flex:1;gap:8px">
+          <div id="${w.id}-d" style="height:56px;border-radius:8px;background:var(--bg-card);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;font-size:22px;font-weight:700">0</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1">
+            ${ks.map(k => `<button data-k="${k}" class="btn ${k === '=' ? 'btn-primary' : ''}" style="${k === '=' ? 'grid-column:span 2;' : ''}font-size:15px">${k}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      const d = body.querySelector(`#${w.id}-d`);
+      body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+        const k = b.dataset.k;
+        if (k === 'C') ex = '';
+        else if (k === '⌫') ex = ex.slice(0, -1);
+        else if (k === '=') { try { ex = String(Function('"use strict";return (' + (ex || '0') + ')')()); } catch { ex = 'Error'; } }
+        else ex = (ex === 'Error' ? '' : ex) + k;
+        d.textContent = ex || '0';
+      });
+    }
+
+    function mountPaint(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let color = '#0284c7', size = 4, drawing = false;
+      body.innerHTML = `
+        <div class="ribbon-bar">
+          ${['#0284c7', '#ef4444', '#16a34a', '#eab308', '#0f172a'].map(c => `<button data-c="${c}" style="width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:${c};cursor:pointer"></button>`).join('')}
+          <input id="${w.id}-sz" type="range" min="2" max="18" value="4" style="width:70px" />
+          <button id="${w.id}-cl" class="btn btn-danger" style="margin-left:auto">Clear</button>
+        </div>
+        <div style="flex:1;background:#fff;position:relative;overflow:hidden"><canvas id="${w.id}-cv" style="width:100%;height:100%;touch-action:none;cursor:crosshair"></canvas></div>
+      `;
+      const cv = body.querySelector(`#${w.id}-cv`), ctx = cv.getContext('2d');
+      setTimeout(() => { cv.width = cv.clientWidth || 400; cv.height = cv.clientHeight || 280; }, 60);
+
+      // Rotation-aware canvas coordinates
+      const pos = (e) => {
+        const pt = e.touches ? e.touches[0] : e;
+        const rect = cv.getBoundingClientRect();
+        const rot = state.settings.rotation;
+        if (rot === '90') {
+          return { x: (pt.clientY - rect.top) * (cv.width / rect.height), y: (rect.right - pt.clientX) * (cv.height / rect.width) };
+        } else if (rot === '270') {
+          return { x: (rect.bottom - pt.clientY) * (cv.width / rect.height), y: (pt.clientX - rect.left) * (cv.height / rect.width) };
+        }
+        return { x: (pt.clientX - rect.left) * (cv.width / rect.width), y: (pt.clientY - rect.top) * (cv.height / rect.height) };
+      };
+      const st = e => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const mv = e => { if (!drawing) return; const p = pos(e); ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const en = () => drawing = false;
+      cv.addEventListener('mousedown', st); cv.addEventListener('mousemove', mv); window.addEventListener('mouseup', en);
+      cv.addEventListener('touchstart', st, { passive: true }); cv.addEventListener('touchmove', mv, { passive: true }); window.addEventListener('touchend', en);
+      body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => color = b.dataset.c);
+      body.querySelector(`#${w.id}-sz`).oninput = e => size = +e.target.value;
+      body.querySelector(`#${w.id}-cl`).onclick = () => ctx.clearRect(0, 0, cv.width, cv.height);
+    }
+
+    function mountTaskMgr(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        body.innerHTML = `
+          <div style="padding:10px;overflow-y:auto">
+            <div style="font-weight:600;margin-bottom:8px">Running Apps (${state.windows.length})</div>
+            ${state.windows.map(win => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;background:var(--bg-card);margin-bottom:5px">
+                <span>${win.title} <small style="color:var(--accent)">${(3 + Math.random() * 12).toFixed(1)}% CPU</small></span>
+                <button data-end="${win.id}" class="btn btn-danger">End Task</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-end]').forEach(b => b.onclick = () => { closeWin(b.dataset.end); render(); });
+      };
+      render();
+    }
+
+    function mountBrowser(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `
+        <div class="ribbon-bar"><span style="font-family:monospace;color:var(--accent)">h2o://shortcuts</span></div>
+        <div style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+          <h3 style="margin:0">⌨️ Windows 11 &amp; Office শর্টকাট</h3>
+          <div style="padding:8px;border-radius:8px;background:var(--bg-card)"><b>Ctrl + C / Ctrl + V</b> — কপি ও পেস্ট</div>
+          <div style="padding:8px;border-radius:8px;background:var(--bg-card)"><b>Ctrl + S</b> — ফাইল সেভ (Excel / Word)</div>
+          <div style="padding:8px;border-radius:8px;background:var(--bg-card)"><b>Ctrl + B / I / U</b> — Bold, Italic, Underline</div>
+          <div style="padding:8px;border-radius:8px;background:var(--bg-card)"><b>Alt + F4</b> — বর্তমান উইন্ডো বন্ধ করা</div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       12. H₂O বাংলা গাইড (7-STEP AUTO-CHECKING CHECKLIST)
+       ============================================================ */
+    function renderGuide(winId) {
+      const body = document.getElementById(`${winId}-body`);
+      if (!body) return;
+      const steps = [
+        { k: 'rotate', t: '১. ডিসপ্লে আড়াআড়ি (Landscape Rotate) করুন' },
+        { k: 'installExcel', t: '২. Play Store থেকে MS Excel ইনস্টল করুন' },
+        { k: 'installWord', t: '৩. Play Store থেকে MS Word ইনস্টল করুন' },
+        { k: 'excelSave', t: '৪. MS Excel-এ ফর্মুলা (যেমন =SUM) ব্যবহার করে ফাইল সেভ করুন' },
+        { k: 'wordSave', t: '৫. MS Word-এ ডকুমেন্ট লিখে সেভ করুন' },
+        { k: 'openDoc', t: '৬. File Explorer (Documents) থেকে সেভ করা ফাইল ওপেন করুন' },
+        { k: 'cmdOrSettings', t: '৭. CMD বা Settings অ্যাপ ব্যবহার করে প্র্যাকটিস করুন' }
+      ];
+      const done = steps.filter(s => state.checklist[s.k]).length;
+      const pct = Math.round((done / steps.length) * 100);
+      body.innerHTML = `
+        <div style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+          <div style="padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(37,99,235,0.16));border:1px solid var(--border)">
+            <div style="font-size:15px;font-weight:700;color:var(--accent)">💧 H₂O OS 11 — বাংলা প্র্যাকটিস গাইড</div>
+            <div style="font-size:11.5px;margin-top:4px">নিচের ৭টি ধাপ সম্পন্ন করলেই আপনি ফোনে বসেই পিসি, এক্সেল ও ওয়ার্ডের মূল কাজগুলো শিখে যাবেন!</div>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px">
+              <span>🎯 প্র্যাকটিস প্রগ্রেস</span><span>${done}/${steps.length} (${pct}%)</span>
+            </div>
+            <div style="height:7px;background:var(--bg-hover);border-radius:99px;overflow:hidden;margin-bottom:10px">
+              <div style="height:100%;width:${pct}%;background:var(--accent);transition:0.4s"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${steps.map(s => `
+                <div style="padding:7px 10px;border-radius:8px;background:${state.checklist[s.k] ? 'rgba(16,185,129,0.16)' : 'var(--bg-card)'};display:flex;gap:8px;align-items:center">
+                  <span>${state.checklist[s.k] ? '✅' : '⬜'}</span>
+                  <span style="${state.checklist[s.k] ? 'text-decoration:line-through;opacity:0.8' : ''}">${s.t}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="btn btn-primary" onclick="cycleRotation()">🔄 Rotate Display</button>
+            <button class="btn btn-primary" onclick="openApp('store')">🛍️ Open Play Store</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       13. GLOBAL KEYBOARD SHORTCUTS & BOOT
+       ============================================================ */
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('lock-screen').classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === ' ') unlockOS();
+        return;
+      }
+      if (!document.getElementById('slideshow-screen').classList.contains('hidden')) {
+        if (e.key === 'ArrowRight' || e.key === ' ') stepSlideshow(1);
+        if (e.key === 'ArrowLeft') stepSlideshow(-1);
+        if (e.key === 'Escape') exitSlideshow();
+        return;
+      }
+      if (e.key === 'Escape') closeFlyouts();
+      if (e.altKey && e.key === 'F4' && state.activeWinId) { e.preventDefault(); closeWin(state.activeWinId); }
+    });
+
+    // Boot OS
+    applySettings();
+    renderDesktop();
+    renderStartMenu();
+    renderTaskbar();
+  </script>
+</body>
+</html>
