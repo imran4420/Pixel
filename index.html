@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#061326" />
+  <title>H₂O OS 11 — Windows 11 Desktop Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       1. WINDOWS 11 FLUENT / MICA DESIGN TOKENS
+       ============================================================ */
+    :root {
+      --mica: rgba(24, 28, 36, 0.84);
+      --win-bg: rgba(25, 29, 37, 0.96);
+      --panel-bg: rgba(34, 39, 49, 0.96);
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --hover-bg: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --excel: #107C41;
+      --word: #185ABD;
+      --ppt: #C43E1C;
+      --tb-h: 44px;
+    }
+    html:not(.dark) {
+      --mica: rgba(243, 246, 252, 0.86);
+      --win-bg: rgba(250, 251, 254, 0.98);
+      --panel-bg: rgba(238, 243, 250, 0.97);
+      --card-bg: rgba(15, 23, 42, 0.05);
+      --hover-bg: rgba(15, 23, 42, 0.10);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #0067c0;
+      --accent-dark: #005a9e;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #020617; color: var(--text);
+      font-family: 'Segoe UI', 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+      font-size: 12.5px; user-select: none; overscroll-behavior: none;
+    }
+    input, textarea, [contenteditable="true"], .selectable { user-select: text; }
+    .hidden { display: none !important; }
+
+    /* ============================================================
+       2. AUTO-LANDSCAPE VIRTUAL PC MONITOR STAGE
+       ============================================================ */
+    #os-stage {
+      position: fixed; left: 50%; top: 50%;
+      transform-origin: center center;
+      overflow: hidden;
+      transition: background 0.35s ease;
+    }
+
+    /* Authentic Windows 11 Wallpapers */
+    .wp-bloom {
+      background:
+        radial-gradient(ellipse 46% 52% at 50% 48%, rgba(56,189,248,0.92) 0%, rgba(14,165,233,0.55) 30%, rgba(2,132,199,0.22) 55%, transparent 76%),
+        radial-gradient(ellipse 35% 42% at 38% 58%, rgba(125,211,252,0.58) 0%, transparent 52%),
+        radial-gradient(ellipse 38% 45% at 64% 38%, rgba(99,102,241,0.55) 0%, transparent 55%),
+        linear-gradient(135deg, #041126 0%, #09264d 50%, #051630 100%);
+    }
+    .wp-dark-bloom {
+      background:
+        radial-gradient(ellipse 48% 50% at 52% 48%, rgba(30,64,175,0.85) 0%, rgba(15,23,42,0.45) 45%, transparent 75%),
+        radial-gradient(circle at 65% 35%, rgba(14,165,233,0.35) 0%, transparent 45%),
+        linear-gradient(160deg, #020617 0%, #0b132b 55%, #020617 100%);
+    }
+    .wp-glow {
+      background:
+        radial-gradient(circle at 30% 70%, rgba(168,85,247,0.65) 0%, transparent 50%),
+        radial-gradient(circle at 75% 30%, rgba(56,189,248,0.65) 0%, transparent 52%),
+        linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+    }
+    .wp-sunrise {
+      background:
+        radial-gradient(circle at 28% 35%, rgba(244,114,182,0.68) 0%, transparent 50%),
+        radial-gradient(circle at 75% 65%, rgba(251,146,60,0.68) 0%, transparent 55%),
+        linear-gradient(135deg, #1e1b4b 0%, #581c87 50%, #7c2d12 100%);
+    }
+    .wp-flow {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(45,212,191,0.68) 0%, rgba(14,165,233,0.38) 45%, transparent 72%),
+        linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #ccfbf1 100%);
+    }
+
+    /* Mica Glass & Controls */
+    .mica {
+      background: var(--mica);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border: 1px solid transparent; border-radius: 6px; padding: 5px 10px;
+      background: var(--card-bg); color: var(--text);
+      font: inherit; font-size: 11.5px; cursor: pointer; transition: 0.13s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--hover-bg); }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--accent-dark); color: #fff; font-weight: 600; }
+    .btn-primary:hover { background: var(--accent); color: #020617; }
+    .btn-danger { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,0.45); color: #fff; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.36); border-radius: 99px; }
+
+    /* Overlays */
+    #night-overlay {
+      pointer-events: none; position: absolute; inset: 0; z-index: 9990;
+      background: rgba(255,145,30,0.25); mix-blend-mode: multiply; opacity: 0; transition: opacity 0.3s;
+    }
+    #bright-overlay {
+      pointer-events: none; position: absolute; inset: 0; z-index: 9991;
+      background: #000; opacity: 0; transition: opacity 0.15s;
+    }
+
+    /* ================= LOCK SCREEN ================= */
+    #lock-screen {
+      position: absolute; inset: 0; z-index: 8000;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 20px 28px; background: rgba(2, 6, 23, 0.38);
+      backdrop-filter: blur(14px); color: #fff; transition: opacity 0.25s;
+    }
+    .lock-clock-wrap { text-align: center; margin-top: 6px; }
+    .lock-time { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -2px; text-shadow: 0 4px 20px rgba(0,0,0,0.45); }
+    .lock-date { font-size: 16px; color: #e0f2fe; margin-top: 6px; font-weight: 400; }
+    .lock-center { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+    .lock-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .lock-signin-btn {
+      padding: 10px 22px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
+      background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff;
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 6px 24px rgba(14,165,233,0.5); transition: 0.15s;
+    }
+    .lock-signin-btn:hover { transform: scale(1.03); }
+    .lock-dl-pill {
+      padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,0.45);
+      background: rgba(15,23,42,0.62); color: #bae6fd; font: inherit; font-size: 11.5px;
+      font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      transition: 0.15s;
+    }
+    .lock-dl-pill:hover { background: rgba(14,165,233,0.35); color: #fff; }
+    .lock-bottom { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+
+    /* ================= DESKTOP & ICONS ================= */
+    #learn-banner {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      z-index: 4200; max-width: 70%; display: flex; align-items: center; gap: 7px;
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .learn-badge { background: var(--accent-dark); color: #fff; font-weight: 600; font-size: 10px; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+    #learn-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    #desktop { position: relative; width: 100%; height: calc(100% - var(--tb-h)); overflow: hidden; }
+    #desktop-icons {
+      padding: 10px 10px 8px; height: 100%; width: fit-content;
+      display: grid; grid-auto-flow: column;
+      grid-template-rows: repeat(auto-fill, 80px);
+      grid-auto-columns: 80px; gap: 3px; align-content: start;
+    }
+    #desktop-icons.size-lg { grid-template-rows: repeat(auto-fill, 94px); grid-auto-columns: 92px; }
+    #desktop-icons.size-sm { grid-template-rows: repeat(auto-fill, 66px); grid-auto-columns: 70px; }
+    .desk-icon {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; height: 100%; padding: 4px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; color: #fff; cursor: pointer; transition: 0.12s;
+    }
+    .desk-icon:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.15); }
+    .desk-icon.selected { background: rgba(56,189,248,0.28); border-color: rgba(125,211,252,0.6); }
+    .desk-icon-svg { width: 36px; height: 36px; margin-bottom: 3px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
+    .desk-icon-lbl {
+      font-size: 10.5px; line-height: 1.15; text-align: center; font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 2px #000;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* ================= WINDOWS & SNAP LAYOUTS ================= */
+    #windows-layer { position: absolute; inset: 0; pointer-events: none; }
+    .os-win {
+      position: absolute; display: flex; flex-direction: column;
+      background: var(--win-bg); border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: 0 20px 55px rgba(0,0,0,0.55);
+      overflow: hidden; pointer-events: auto; animation: winPop 0.14s ease-out;
+    }
+    .os-win.maximized { border-radius: 0; border-width: 0; }
+    @keyframes winPop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .win-bar {
+      height: 34px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(0,0,0,0.22); border-bottom: 1px solid var(--border);
+      cursor: move; touch-action: none; flex-shrink: 0;
+    }
+    .win-title { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 500; min-width: 0; pointer-events: none; }
+    .win-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .win-controls { display: flex; align-items: center; gap: 2px; position: relative; }
+    .win-ctrl {
+      width: 28px; height: 24px; border: none; border-radius: 5px;
+      background: transparent; color: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .win-ctrl:hover { background: var(--hover-bg); }
+    .win-ctrl.close:hover { background: #e11d48; color: #fff; }
+    .win-body { flex: 1; overflow: auto; position: relative; display: flex; flex-direction: column; }
+    .win-resizer { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; z-index: 10; }
+
+    /* Snap Layouts Popup */
+    .snap-popup {
+      position: absolute; top: 30px; right: 26px; z-index: 900; width: 196px; padding: 8px;
+      border-radius: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    }
+    .snap-box {
+      height: 44px; padding: 3px; border-radius: 5px; background: var(--card-bg);
+      border: 1px solid var(--border); display: grid; gap: 3px;
+    }
+    .snap-zone { background: var(--hover-bg); border-radius: 3px; cursor: pointer; transition: 0.12s; }
+    .snap-zone:hover { background: var(--accent); }
+
+    /* ================= WINDOWS 11 TASKBAR ================= */
+    #taskbar {
+      position: absolute; bottom: 0; left: 0; right: 0; height: var(--tb-h);
+      z-index: 5000; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 6px; border-left: 0; border-right: 0; border-bottom: 0;
+    }
+    #tb-left { display: flex; align-items: center; gap: 4px; min-width: 115px; }
+    #tb-center { display: flex; align-items: center; gap: 3px; overflow-x: auto; max-width: 56%; scrollbar-width: none; }
+    #tb-center::-webkit-scrollbar { display: none; }
+    #tb-right { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .tb-btn {
+      position: relative; width: 34px; height: 34px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.12s;
+    }
+    .tb-btn:hover { background: var(--hover-bg); }
+    .tb-btn.active { background: rgba(56,189,248,0.20); }
+    .tb-dot {
+      position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+      height: 3px; border-radius: 99px; background: var(--muted); width: 6px; transition: 0.18s;
+    }
+    .tb-btn.active .tb-dot { width: 14px; background: var(--accent); }
+    .tb-search-pill {
+      height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card-bg); color: var(--muted); font-size: 11.5px; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; min-width: 96px;
+    }
+    .tb-search-pill:hover { background: var(--hover-bg); color: var(--text); }
+    .tb-pill {
+      height: 32px; padding: 0 6px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; gap: 4px; font-size: 11px;
+    }
+    .tb-pill:hover { background: var(--hover-bg); }
+
+    /* ================= FLYOUTS & PANELS ================= */
+    .flyout {
+      position: absolute; bottom: calc(var(--tb-h) + 8px); z-index: 5500;
+      border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.58);
+      animation: slideUp 0.15s ease-out;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    #start-menu { left: 50%; transform: translateX(-50%); width: 540px; max-width: 92%; max-height: calc(100% - 62px); display: flex; flex-direction: column; overflow: hidden; }
+    #search-flyout { left: 50%; transform: translateX(-50%); width: 520px; max-width: 92%; max-height: calc(100% - 62px); display: flex; flex-direction: column; overflow: hidden; }
+    #quick-settings { right: 8px; width: 330px; padding: 14px; }
+    #notif-flyout { right: 8px; width: 320px; max-height: calc(100% - 62px); padding: 12px; overflow-y: auto; }
+    #hidden-tray { right: 175px; width: 176px; padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    #lang-flyout { right: 135px; width: 200px; padding: 6px; }
+    #winx-menu { left: 10px; width: 210px; max-height: calc(100% - 62px); padding: 5px; overflow-y: auto; }
+
+    /* Widgets Board (Left) & Copilot Sidebar (Right) */
+    #widgets-board {
+      position: absolute; top: 8px; left: 8px; bottom: calc(var(--tb-h) + 8px); z-index: 5400;
+      width: 440px; max-width: 86%; border-radius: 14px; padding: 14px; overflow-y: auto;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55); animation: slideRight 0.16s ease-out;
+    }
+    @keyframes slideRight { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+    #copilot-panel {
+      position: absolute; top: 8px; right: 8px; bottom: calc(var(--tb-h) + 8px); z-index: 5400;
+      width: 330px; max-width: 82%; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55); animation: slideLeft 0.16s ease-out;
+    }
+    @keyframes slideLeft { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Context Menu */
+    #context-menu { position: absolute; z-index: 6500; width: 230px; padding: 5px; border-radius: 10px; box-shadow: 0 14px 38px rgba(0,0,0,0.55); }
+    .ctx-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border: none; border-radius: 6px; background: transparent;
+      color: var(--text); font-size: 11.5px; cursor: pointer; text-align: left;
+    }
+    .ctx-item:hover { background: var(--hover-bg); }
+    .ctx-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* Task View */
+    #task-view {
+      position: absolute; inset: 0; bottom: var(--tb-h); z-index: 4900;
+      background: rgba(2,6,23,0.72); backdrop-filter: blur(14px);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 16px;
+    }
+
+    /* Office Ribbons & Workspaces */
+    .ribbon-tabs { display: flex; gap: 2px; color: #fff; padding: 3px 8px 0; overflow-x: auto; }
+    .ribbon-tab { border: none; background: transparent; color: rgba(255,255,255,0.85); padding: 4px 10px; border-radius: 5px 5px 0 0; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .ribbon-tab.active { background: var(--panel-bg); color: var(--text); font-weight: 600; }
+    .ribbon-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 8px; background: var(--panel-bg); border-bottom: 1px solid var(--border); }
+    .excel-grid-wrap { flex: 1; overflow: auto; background: #fff; color: #0f172a; }
+    .excel-table { border-collapse: collapse; table-layout: fixed; font-size: 11.5px; }
+    .excel-table th { position: sticky; background: #f1f5f9; color: #334155; font-weight: 600; border: 1px solid #cbd5e1; padding: 2px 5px; font-size: 10.5px; text-align: center; }
+    .excel-table thead th { top: 0; z-index: 3; min-width: 82px; }
+    .excel-table tbody th { left: 0; z-index: 2; width: 32px; min-width: 32px; }
+    .excel-table thead th:first-child { left: 0; z-index: 4; width: 32px; min-width: 32px; }
+    .excel-cell { border: 1px solid #e2e8f0; padding: 2px 5px; height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: cell; }
+    .excel-cell.selected { outline: 2px solid var(--excel); outline-offset: -2px; }
+    .word-workspace { flex: 1; overflow: auto; background: #334155; padding: 16px; display: flex; justify-content: center; align-items: flex-start; }
+    .word-page { background: #fff; color: #0f172a; box-shadow: 0 8px 28px rgba(0,0,0,0.42); min-height: 700px; width: 620px; max-width: 100%; padding: 38px; outline: none; line-height: 1.55; font-size: 13.5px; }
+    .word-page table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    .word-page td, .word-page th { border: 1px solid #94a3b8; padding: 5px; }
+
+    /* Modal, Toasts, Power & Slideshow */
+    #modal-backdrop, #download-modal {
+      position: absolute; inset: 0; z-index: 9000;
+      background: rgba(0,0,0,0.58); backdrop-filter: blur(5px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    #toast-box { position: absolute; top: 42px; right: 10px; z-index: 8600; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .toast { padding: 8px 12px; border-radius: 10px; max-width: 290px; border-left: 4px solid var(--accent); pointer-events: auto; box-shadow: 0 10px 26px rgba(0,0,0,0.45); animation: winPop 0.14s ease-out; }
+    #power-screen, #slideshow-screen { position: absolute; inset: 0; z-index: 9500; background: #020617; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(56,189,248,0.25); border-top-color: #38bdf8; animation: spin 0.9s linear infinite; margin-bottom: 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- ================= VIRTUAL LANDSCAPE MONITOR STAGE ================= -->
+  <div id="os-stage" class="wp-bloom">
+    <div id="night-overlay"></div>
+    <div id="bright-overlay"></div>
+
+    <!-- ================= 1. WINDOWS 11 LOCK SCREEN ================= -->
+    <div id="lock-screen">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:11.5px;color:#bae6fd;display:flex;align-items:center;gap:6px">
+          <span>💧 <b>H₂O OS 11</b></span>
+          <span style="opacity:0.75">• 24°C Clear, Santhia</span>
+        </div>
+        <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff" onclick="cycleRotation()">🔄 Rotate (90°/270°/0°)</button>
+      </div>
+
+      <div class="lock-clock-wrap">
+        <div id="lock-time" class="lock-time">09:45</div>
+        <div id="lock-date" class="lock-date">Sunday, December 27 • ২৭ ডিসেম্বর ২০২৬</div>
+      </div>
+
+      <div class="lock-center">
+        <div class="lock-avatar">
+          <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+            <path d="M24 6C24 6 11 20.5 11 30C11 37.2 16.8 43 24 43C31.2 43 37 37.2 37 30C37 20.5 24 6 24 6Z" fill="#fff" fill-opacity="0.25" stroke="#fff" stroke-width="2.5"/>
+            <circle cx="24" cy="27" r="4.5" fill="#fff"/>
+            <circle cx="17.5" cy="34" r="3" fill="#bae6fd"/>
+            <circle cx="30.5" cy="34" r="3" fill="#bae6fd"/>
+          </svg>
+        </div>
+        <div style="font-size:18px;font-weight:600">Imran Hossain</div>
+        <button class="lock-signin-btn" onclick="startFullscreenMode()">🖥️ ফুল স্ক্রিন কম্পিউটার মোডে ঢুকুন (Sign in)</button>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
+          <button onclick="showToast('Sign-in Options','আসল Windows 11-এ এখানে PIN, Password বা Fingerprint দিয়ে লগইন করা হয়।')" style="background:none;border:none;color:#cbd5e1;font-size:11px;cursor:pointer;text-decoration:underline">Sign-in options (PIN / Password)</button>
+          <span style="opacity:0.4">|</span>
+          <button onclick="openDownloadModal()" class="lock-dl-pill">📲 অ্যাপ ডাউনলোড</button>
+        </div>
+      </div>
+
+      <div class="lock-bottom">
+        <span style="font-size:11px;opacity:0.7">Windows 11 Practice Edition • H₂O OS</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span title="Wi-Fi Connected">📶</span>
+          <span title="Battery 95%">🔋 95%</span>
+          <button onclick="showToast('Accessibility','আসল Windows 11-এ এখানে Narrator, Magnifier ও On-Screen Keyboard থাকে।')" style="background:none;border:none;color:#fff;cursor:pointer" title="Accessibility">♿</button>
+          <button onclick="triggerPower('shutdown')" style="background:none;border:none;color:#fff;cursor:pointer" title="Power">⏻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= APP DOWNLOAD / PWA INSTALL MODAL ================= -->
+    <div id="download-modal" class="hidden">
+      <div class="mica" style="width:100%;max-width:440px;border-radius:14px;padding:18px;background:var(--win-bg);color:var(--text)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-size:15px;font-weight:700;color:var(--accent)">📲 H₂O OS 11 — অ্যাপ ডাউনলোড ও ইনস্টল</div>
+          <button class="win-ctrl close" onclick="closeDownloadModal()">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <!-- Option 1: Install PWA -->
+          <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)">
+            <div style="font-weight:600;margin-bottom:4px">১. হোম স্ক্রিনে অ্যাপ হিসেবে ইনস্টল করুন (Android App Mode)</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:8px">এটি ইনস্টল করলে Chrome-এর অ্যাড্রেস বার ছাড়াই সরাসরি আসল ফুল-স্ক্রিন অ্যাপের মতো ওপেন হবে।</div>
+            <button id="pwa-install-btn" class="btn btn-primary" style="width:100%;padding:7px" onclick="triggerPWAInstall()">📲 হোম স্ক্রিনে ইনস্টল করুন (Install App)</button>
+            <div id="pwa-steps" style="margin-top:8px;font-size:11px;color:var(--muted);line-height:1.5;background:rgba(0,0,0,0.18);padding:8px;border-radius:7px">
+              <b>Chrome-এ ম্যানুয়ালি ইনস্টল করার ৩ ধাপ:</b><br>
+              ১) উপরে ডানদিকে Chrome-এর <b>⋮</b> (তিন ডট) মেনুতে ট্যাপ করুন।<br>
+              ২) <b>Add to Home screen</b> বা <b>Install app</b>-এ ট্যাপ করুন।<br>
+              ৩) <b>Install</b> চাপলেই ফোনের হোম স্ক্রিনে <b>H₂O OS 11</b> আইকন চলে আসবে!
+            </div>
+          </div>
+          <!-- Option 2: Offline HTML Download -->
+          <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div>
+              <div style="font-weight:600">২. অফলাইন ফাইল ডাউনলোড</div>
+              <div style="font-size:11px;color:var(--muted)">H2O_OS_11.html ফাইল ফোনে সেভ করে ইন্টারনেট ছাড়াই চালান।</div>
+            </div>
+            <button class="btn btn-primary" onclick="downloadOfflineHTML()">⬇️ ডাউনলোড (.html)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POWER & SLIDESHOW OVERLAYS -->
+    <div id="power-screen" class="hidden">
+      <div id="power-spin" class="spinner"></div>
+      <div id="power-msg" style="font-size:16px;font-weight:500">Shutting down H₂O OS 11...</div>
+      <button id="power-on-btn" class="btn btn-primary hidden" style="margin-top:16px;padding:8px 20px" onclick="powerOnOS()">⏻ Power On H₂O OS</button>
+    </div>
+
+    <div id="slideshow-screen" class="hidden">
+      <div id="slideshow-canvas" style="width:86%;max-width:840px;aspect-ratio:16/9;border-radius:12px;padding:34px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,0.7)"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <button class="btn" onclick="stepSlideshow(-1)">← Prev</button>
+        <span id="slideshow-counter" style="font-size:12px;color:#cbd5e1">1 / 1</span>
+        <button class="btn" onclick="stepSlideshow(1)">Next →</button>
+        <button class="btn btn-danger" onclick="exitSlideshow()">Exit (Esc)</button>
+      </div>
+    </div>
+
+    <!-- BANGLA GUIDE HINT BAR -->
+    <div id="learn-banner" class="mica">
+      <span class="learn-badge">বাংলা গাইড</span>
+      <span id="learn-text">এটি Windows 11 ডেস্কটপ। যেকোনো অপশনে ক্লিক করলে বাংলায় তার কাজ জানতে পারবেন!</span>
+      <button class="win-ctrl" style="width:18px;height:18px" onclick="toggleLearnMode()" title="Hide">✕</button>
+    </div>
+
+    <!-- ================= 2. DESKTOP ================= -->
+    <main id="desktop">
+      <div id="desktop-icons"></div>
+      <div id="windows-layer"></div>
+    </main>
+
+    <!-- ================= 3. WIDGETS BOARD (LEFT) ================= -->
+    <aside id="widgets-board" class="mica hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600" id="widget-time">09:45 PM</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" onclick="showToast('Add Widgets','আসল Windows 11-এ এখান থেকে নতুন উইজেট (Calendar, Photos, Spotify) যোগ করা যায়।')">+ Add widgets</button>
+          <button class="win-ctrl close" onclick="closeFlyouts()">✕</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="padding:12px;border-radius:12px;background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff">
+          <div style="font-size:11px;opacity:0.85">Santhia, Bangladesh</div>
+          <div style="font-size:28px;font-weight:700;margin:4px 0">24°C 🌙</div>
+          <div style="font-size:11px">Clear Night • Feels like 23°</div>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:var(--card-bg);border:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;margin-bottom:6px">💱 Watchlist (BDT)</div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>USD / BDT</span><span style="color:#4ade80">৳ 121.50 ▲</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>EUR / BDT</span><span style="color:#4ade80">৳ 127.80 ▲</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px"><span>Gold (1g)</span><span style="color:#facc15">৳ 11,450</span></div>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:var(--card-bg);border:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;margin-bottom:6px">🏏 Sports</div>
+          <div style="font-size:11.5px;font-weight:600">Bangladesh vs India</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">Practice Match • Upcoming</div>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:var(--card-bg);border:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;margin-bottom:6px">✅ To Do</div>
+          <div style="font-size:11px;color:var(--muted)">• Learn Windows 11 UI<br>• Practice Excel Formulas<br>• Write CV in MS Word</div>
+        </div>
+        <div style="grid-column:span 2;padding:12px;border-radius:12px;background:var(--card-bg);border:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;margin-bottom:6px">📰 Top News &amp; Traffic</div>
+          <div style="font-size:11.5px;margin-bottom:4px">• H₂O OS 11 helps students learn Windows 11 directly on smartphones.</div>
+          <div style="font-size:11px;color:var(--muted)">🚗 Traffic near Santhia: Light traffic (Normal)</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= 4. COPILOT SIDEBAR (RIGHT) ================= -->
+    <aside id="copilot-panel" class="mica hidden">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(139,92,246,0.2))">
+        <div style="font-weight:700;font-size:13px">✨ Copilot in H₂O 11</div>
+        <button class="win-ctrl close" onclick="closeFlyouts()">✕</button>
+      </div>
+      <div id="copilot-chat" style="flex:1;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:11.5px">
+        <div style="padding:8px 10px;border-radius:10px;background:var(--card-bg)">আসসালামু আলাইকুম! আমি H₂O Copilot। উইন্ডোজ ১১ সম্পর্কে নিচের যেকোনো প্রশ্ন ট্যাপ করুন:</div>
+      </div>
+      <div style="padding:8px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:5px">
+        <button class="btn" onclick="askCopilot('shortcuts')">⌨️ Shortcut key কি কি?</button>
+        <button class="btn" onclick="askCopilot('taskmgr')">📊 Task Manager কি?</button>
+        <button class="btn" onclick="askCopilot('explorer')">📁 File Explorer কি?</button>
+        <button class="btn" onclick="askCopilot('control')">⚙️ Control Panel vs Settings</button>
+      </div>
+    </aside>
+
+    <!-- ================= 5. START MENU (PINNED + ALL APPS A-Z) ================= -->
+    <div id="start-menu" class="flyout mica hidden">
+      <div style="padding:12px 14px 6px">
+        <input id="start-search" type="text" placeholder="🔍 Search for apps, settings, and documents" style="width:100%;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:rgba(0,0,0,0.26);color:var(--text);outline:none;font-size:12px" />
+      </div>
+      <div id="start-body" style="padding:8px 14px;overflow-y:auto;flex:1"></div>
+      <div style="padding:8px 14px;background:rgba(0,0,0,0.22);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <button class="btn" style="background:transparent" onclick="openApp('settings',{tab:'accounts'});closeFlyouts()">
+          <span style="width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#2563eb);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700">IH</span>
+          <span style="font-weight:500">Imran Hossain</span>
+        </button>
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="triggerPower('lock')" title="Lock">🔒 Lock</button>
+          <button class="btn" onclick="triggerPower('sleep')" title="Sleep">🌙 Sleep</button>
+          <button class="btn" onclick="triggerPower('restart')" title="Restart">🔄 Restart</button>
+          <button class="btn btn-danger" onclick="triggerPower('shutdown')" title="Shut down">⏻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 6. SEARCH FLYOUT ================= -->
+    <div id="search-flyout" class="flyout mica hidden">
+      <div style="padding:12px 14px 6px">
+        <input id="global-search-inp" type="text" placeholder="🔍 Type here to search (apps, settings, files...)" style="width:100%;padding:8px 12px;border-radius:99px;border:1px solid var(--accent);background:rgba(0,0,0,0.28);color:var(--text);outline:none;font-size:12px" />
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button class="btn btn-primary">All</button>
+          <button class="btn" onclick="showToast('Search Filter','Apps ট্যাব শুধু ইনস্টল করা সফটওয়্যার খুঁজে বের করে।')">Apps</button>
+          <button class="btn" onclick="showToast('Search Filter','Documents ট্যাব পিসির ফাইল খুঁজে বের করে।')">Documents</button>
+          <button class="btn" onclick="showToast('Search Filter','Web ট্যাব সরাসরি Bing/Browser-এ সার্চ করে।')">Web</button>
+        </div>
+      </div>
+      <div id="search-results" style="padding:10px 14px;overflow-y:auto;flex:1"></div>
+    </div>
+
+    <!-- ================= 7. TASK VIEW + VIRTUAL DESKTOPS ================= -->
+    <div id="task-view" class="hidden">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#fff">
+          <span style="font-size:15px;font-weight:600">Task View — <span id="tv-desk-lbl">Desktop 1</span></span>
+          <button class="btn" onclick="toggleTaskView()">Close (Esc)</button>
+        </div>
+        <div id="task-view-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px"></div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.18);padding-top:10px;display:flex;align-items:center;gap:10px;overflow-x:auto" id="vdesk-strip"></div>
+    </div>
+
+    <!-- ================= 8. WIN + X POWER USER MENU ================= -->
+    <div id="winx-menu" class="flyout mica hidden">
+      <button class="ctx-item" onclick="openApp('settings',{tab:'apps'});closeFlyouts()">Installed apps</button>
+      <button class="ctx-item" onclick="showToast('Mobility Center','ল্যাপটপের ব্রাইটনেস, ব্যাটারি ও ডিসপ্লে দ্রুত কন্ট্রোল করার পুরোনো টুল।');closeFlyouts()">Mobility Center</button>
+      <button class="ctx-item" onclick="openApp('settings',{tab:'system'});closeFlyouts()">Power Options</button>
+      <button class="ctx-item" onclick="showToast('Event Viewer','পিসির সিস্টেম লগ ও এরর দেখার অ্যাডভান্সড টুল।');closeFlyouts()">Event Viewer</button>
+      <button class="ctx-item" onclick="openApp('settings',{tab:'system'});closeFlyouts()">System</button>
+      <button class="ctx-item" onclick="showToast('Device Manager','পিসির সব হার্ডওয়্যার ড্রাইভার (Wi-Fi, Audio, Display) ম্যানেজ করার জায়গা।');closeFlyouts()">Device Manager</button>
+      <button class="ctx-item" onclick="openApp('settings',{tab:'network'});closeFlyouts()">Network Connections</button>
+      <button class="ctx-item" onclick="showToast('Disk Management','হার্ডডিস্ক পার্টিশন (C:, D: ড্রাইভ) তৈরি ও ফরম্যাট করার টুল।');closeFlyouts()">Disk Management</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="openApp('cmd');closeFlyouts()">Terminal</button>
+      <button class="ctx-item" onclick="openApp('taskmgr');closeFlyouts()">Task Manager</button>
+      <button class="ctx-item" onclick="openApp('settings');closeFlyouts()">Settings</button>
+      <button class="ctx-item" onclick="openApp('explorer');closeFlyouts()">File Explorer</button>
+      <button class="ctx-item" onclick="openSearch()">Search</button>
+      <button class="ctx-item" onclick="openApp('run');closeFlyouts()">Run</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="triggerPower('shutdown')">Shut down or sign out ▸</button>
+      <button class="ctx-item" onclick="minimizeAll();closeFlyouts()">Desktop</button>
+    </div>
+
+    <!-- ================= 9. SYSTEM TRAY FLYOUTS ================= -->
+    <!-- Hidden Icons -->
+    <div id="hidden-tray" class="flyout mica hidden">
+      <button class="btn" onclick="openApp('security');closeFlyouts()" title="Windows Security">🛡️ Security</button>
+      <button class="btn" onclick="showToast('Bluetooth','ব্লুটুথ ডিভাইস কানেক্ট ও ফাইল শেয়ার করার আইকন।');closeFlyouts()" title="Bluetooth">ᛒ BT</button>
+      <button class="btn" onclick="showToast('Safely Remove Hardware','পেনড্রাইভ খোলার আগে নিরাপদে Eject করার অপশন।');closeFlyouts()" title="Eject USB">⏏️ USB</button>
+      <button class="btn" onclick="showToast('OneDrive','আপনার ফাইলগুলো ক্লাউডে ব্যাকআপ (Synced) আছে।');closeFlyouts()" title="OneDrive">☁️ Cloud</button>
+      <button class="btn" onclick="showToast('Audio Manager','স্পিকার ও মাইক্রোফোন সেটিংস।');closeFlyouts()" title="Audio">🎧 Audio</button>
+      <button class="btn" onclick="openApp('settings',{tab:'update'});closeFlyouts()" title="Windows Update">🔄 Update</button>
+    </div>
+
+    <!-- Language Switcher -->
+    <div id="lang-flyout" class="flyout mica hidden">
+      <div style="font-size:10.5px;color:var(--muted);padding:4px 8px">Keyboard Layout</div>
+      <button class="ctx-item" onclick="setLang('ENG')"><span><b>ENG</b> English (United States)</span><span id="lang-chk-eng">✓</span></button>
+      <button class="ctx-item" onclick="setLang('বাংলা')"><span><b>বাংলা</b> Avro / Bijoy Keyboard</span><span id="lang-chk-bn"></span></button>
+    </div>
+
+    <!-- Quick Settings -->
+    <div id="quick-settings" class="flyout mica hidden">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+        <button id="qs-wifi" class="btn btn-primary" style="flex-direction:column;padding:8px 4px" onclick="toggleQS('wifi')"><span>📶</span><span style="font-size:10px">Wi-Fi ▸</span></button>
+        <button id="qs-bt" class="btn btn-primary" style="flex-direction:column;padding:8px 4px" onclick="toggleQS('bt')"><span>ᛒ</span><span style="font-size:10px">Bluetooth ▸</span></button>
+        <button id="qs-air" class="btn" style="flex-direction:column;padding:8px 4px" onclick="toggleQS('air')"><span>✈️</span><span style="font-size:10px">Airplane</span></button>
+        <button id="qs-saver" class="btn" style="flex-direction:column;padding:8px 4px" onclick="toggleQS('saver')"><span>🍃</span><span style="font-size:10px">Energy saver</span></button>
+        <button id="qs-nl" class="btn" style="flex-direction:column;padding:8px 4px" onclick="toggleSetting('nightLight')"><span>☀️</span><span style="font-size:10px">Night light</span></button>
+        <button class="btn" style="flex-direction:column;padding:8px 4px" onclick="showToast('Accessibility','Narrator, Magnifier, Color filters ও Live captions থাকে।')"><span>♿</span><span style="font-size:10px">Accessibility</span></button>
+        <button class="btn" style="flex-direction:column;padding:8px 4px" onclick="showToast('Nearby Sharing','কাছাকাছি অন্য পিসিতে ওয়াইফাই/ব্লুটুথ দিয়ে ফাইল পাঠানো যায়।')"><span>📡</span><span style="font-size:10px">Nearby share</span></button>
+        <button class="btn" style="flex-direction:column;padding:8px 4px" onclick="showToast('Cast / Project','টিভি বা প্রজেক্টরে পিসির স্ক্রিন কানেক্ট করার অপশন।')"><span>📺</span><span style="font-size:10px">Cast / Project</span></button>
+        <button class="btn" style="flex-direction:column;padding:8px 4px" onclick="toggleTheme()"><span>🌙</span><span id="qs-theme-lbl" style="font-size:10px">Dark Mode</span></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span>☀️</span><input id="qs-bright" type="range" min="35" max="100" value="100" oninput="setBrightness(this.value)" style="flex:1;accent-color:var(--accent)" />
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span>🔊</span><input id="qs-vol" type="range" min="0" max="100" value="80" oninput="state.settings.volume=+this.value;saveState()" style="flex:1;accent-color:var(--accent)" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+        <span>🔋 95% • 6h 20m remaining</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="showToast('Edit Quick Settings','এখান থেকে Quick Settings-এর বাটন সাজানো যায়।')" title="Edit">✏️</button>
+          <button class="btn" onclick="openApp('settings');closeFlyouts()" title="All Settings">⚙️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Center & Monthly Calendar -->
+    <div id="notif-flyout" class="flyout mica hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600">Notifications</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn" onclick="showToast('Do Not Disturb','নোটিফিকেশন মিউট করার অপশন।')" title="Do not disturb">🔕</button>
+          <button class="btn" onclick="clearNotifs()">Clear all</button>
+        </div>
+      </div>
+      <div id="notif-list" style="display:flex;flex-direction:column;gap:5px;max-height:110px;overflow-y:auto;margin-bottom:10px"></div>
+      <div style="border-top:1px solid var(--border);padding-top:10px">
+        <div id="cal-title" style="font-weight:600;margin-bottom:6px">December 2026</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10px;color:var(--muted);margin-bottom:4px">
+          <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div id="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;gap:2px"></div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">⏱️ 30 mins</span>
+          <button class="btn btn-primary" onclick="showToast('Focus Session Started','৩০ মিনিটের Focus টাইমার চালু হয়েছে (আসল Windows 11-এর মতো)।')">▶ Focus</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 10. DESKTOP CONTEXT MENU ================= -->
+    <div id="context-menu" class="mica hidden"></div>
+
+    <!-- CUSTOM MODAL & TOASTS -->
+    <div id="modal-backdrop" class="hidden">
+      <div class="mica" style="width:100%;max-width:340px;border-radius:12px;padding:16px;background:var(--win-bg)">
+        <div id="modal-title" style="font-size:14px;font-weight:600;margin-bottom:4px">Title</div>
+        <div id="modal-desc" style="font-size:11.5px;color:var(--muted);margin-bottom:10px"></div>
+        <input id="modal-input" type="text" class="hidden" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);margin-bottom:12px;outline:none" />
+        <div style="display:flex;justify-content:flex-end;gap:6px">
+          <button id="modal-cancel" class="btn">Cancel</button>
+          <button id="modal-ok" class="btn btn-primary">OK</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast-box"></div>
+
+    <!-- ================= 11. WINDOWS 11 TASKBAR ================= -->
+    <footer id="taskbar" class="mica">
+      <div id="tb-left">
+        <button id="tb-widgets-btn" class="tb-pill" onclick="toggleFlyout('widgets-board')" title="Widgets">
+          <span style="font-size:15px">🌙</span>
+          <span style="display:flex;flex-direction:column;line-height:1.1;text-align:left"><b style="font-size:10.5px">24°C</b><span style="font-size:9.5px;color:var(--muted)">Clear</span></span>
+        </button>
+      </div>
+
+      <div id="tb-center">
+        <!-- Start Button (Left-click: Start Menu, Right-click: Win+X) -->
+        <button id="tb-start-btn" class="tb-btn" onclick="toggleFlyout('start-menu')" oncontextmenu="event.preventDefault();toggleFlyout('winx-menu')" title="Start (Right-click for Win+X)">
+          <svg width="20" height="20" viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="15" height="15" rx="2.5" fill="#38bdf8"/>
+            <rect x="19" y="2" width="15" height="15" rx="2.5" fill="#0ea5e9"/>
+            <rect x="2" y="19" width="15" height="15" rx="2.5" fill="#0284c7"/>
+            <rect x="19" y="19" width="15" height="15" rx="2.5" fill="#7dd3fc"/>
+          </svg>
+        </button>
+        <button id="tb-search-btn" class="tb-search-pill" onclick="openSearch()" title="Search">🔍 <span>Search</span></button>
+        <button id="tb-tv-btn" class="tb-btn" onclick="toggleTaskView()" title="Task View">⧉</button>
+        <button id="tb-copilot-btn" class="tb-btn" onclick="toggleFlyout('copilot-panel')" title="Copilot in H₂O 11">✨</button>
+        <div id="tb-apps" style="display:flex;align-items:center;gap:3px"></div>
+      </div>
+
+      <div id="tb-right">
+        <button class="tb-pill" onclick="toggleFlyout('hidden-tray')" title="Show hidden icons">⌃</button>
+        <button class="tb-pill" onclick="cycleRotation()" title="Rotate 90°/270°/0°">🔄</button>
+        <button class="tb-pill" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+        <button id="tb-lang-btn" class="tb-pill" onclick="toggleFlyout('lang-flyout')" title="Keyboard Language" style="font-weight:600">ENG</button>
+        <button class="tb-pill" onclick="toggleFlyout('quick-settings')" title="Quick Settings">📶 🔊 🔋</button>
+        <button class="tb-pill" onclick="toggleFlyout('notif-flyout')" title="Notifications & Calendar" style="flex-direction:column;line-height:1.1;gap:0;padding:2px 6px">
+          <span id="tray-time" style="font-size:10.5px;font-weight:600">09:45 PM</span>
+          <span id="tray-date" style="font-size:9.5px;color:var(--muted)">12/27/2026</span>
+        </button>
+        <button onclick="minimizeAll()" style="width:6px;height:28px;border:none;border-left:1px solid var(--border);background:transparent;cursor:pointer" title="Show Desktop"></button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. PWA MANIFEST & APP DOWNLOAD ENGINE
+       ============================================================ */
+    let deferredPrompt = null;
+    (function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#061326"/><rect x="28" y="28" width="62" height="62" rx="10" fill="#38bdf8"/><rect x="102" y="28" width="62" height="62" rx="10" fill="#0ea5e9"/><rect x="28" y="102" width="62" height="62" rx="10" fill="#0284c7"/><rect x="102" y="102" width="62" height="62" rx="10" fill="#7dd3fc"/></svg>`;
+        const manifest = {
+          name: 'H₂O OS 11 — Windows 11 Simulator',
+          short_name: 'H₂O OS 11',
+          display: 'standalone',
+          orientation: 'landscape',
+          background_color: '#061326',
+          theme_color: '#061326',
+          start_url: location.href,
+          icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent(iconSvg), sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    function openDownloadModal() { document.getElementById('download-modal').classList.remove('hidden'); }
+    function closeDownloadModal() { document.getElementById('download-modal').classList.add('hidden'); }
+
+    async function triggerPWAInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const res = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (res.outcome === 'accepted') showToast('📲 ইনস্টল হচ্ছে!', 'H₂O OS 11 আপনার হোম স্ক্রিনে যুক্ত হচ্ছে।');
+      } else {
+        showToast('Chrome মেনু থেকে ইনস্টল করুন', 'উপরে ডানদিকে ⋮ মেনু -> Add to Home screen / Install app ট্যাপ করুন।');
+      }
+    }
+
+    function downloadOfflineHTML() {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'H2O_OS_11.html';
+      a.click();
+      showToast('⬇️ ডাউনলোড শুরু হয়েছে', 'H2O_OS_11.html ফাইলটি সেভ হচ্ছে।');
+    }
+
+    /* ============================================================
+       2. AUTO-LANDSCAPE VIRTUAL MONITOR & EXACT COORDINATE MAPPER
+       ============================================================ */
+    const stageEl = document.getElementById('os-stage');
+    let stageW = 1030, stageH = 580, currentScale = 1, currentAngle = 0;
+
+    function updateStageViewport() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const isPortrait = vh > vw;
+      const pref = state.settings.rotPref; // 'auto' | 90 | 270 | 0
+      currentAngle = pref === 'auto' ? (isPortrait ? 90 : 0) : pref;
+
+      const availW = (currentAngle === 0) ? vw : vh;
+      const availH = (currentAngle === 0) ? vh : vw;
+      const H = state.settings.baseH || 580; // 580 (100%), 500 (120%), 680 (85%)
+
+      stageH = H;
+      stageW = Math.round(H * (availW / availH));
+      currentScale = availH / H;
+
+      stageEl.style.width = stageW + 'px';
+      stageEl.style.height = stageH + 'px';
+      stageEl.style.transform = `translate(-50%, -50%) rotate(${currentAngle}deg) scale(${currentScale})`;
+
+      state.windows.forEach(w => {
+        const el = document.getElementById(w.id);
+        if (el) applyWinRect(el, w);
+      });
+    }
+
+    function toStageCoords(clientX, clientY) {
+      const dx = (clientX - window.innerWidth / 2) / currentScale;
+      const dy = (clientY - window.innerHeight / 2) / currentScale;
+      let lx = dx, ly = dy;
+      if (currentAngle === 90) { lx = dy; ly = -dx; }
+      else if (currentAngle === 270) { lx = -dy; ly = dx; }
+      return { x: lx + stageW / 2, y: ly + stageH / 2 };
+    }
+
+    async function enterFullscreenLandscape() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+        completeTask('fullscreen', '১. ফুল-স্ক্রিন কম্পিউটার মোড চালু করেছেন!');
+      } catch (e) {}
+      setTimeout(updateStageViewport, 120);
+    }
+
+    async function toggleFullscreen() {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) await document.webkitExitFullscreen(); } catch (e) {}
+      } else { await enterFullscreenLandscape(); }
+      setTimeout(updateStageViewport, 120);
+    }
+
+    async function startFullscreenMode() { await enterFullscreenLandscape(); unlockOS(); }
+
+    function cycleRotation() {
+      const order = ['auto', 90, 270, 0];
+      const next = order[(order.indexOf(state.settings.rotPref) + 1) % order.length];
+      state.settings.rotPref = next;
+      saveState(); updateStageViewport();
+      showToast('🔄 Screen Orientation', `Mode: ${next === 'auto' ? 'Auto Landscape' : next + '°'}`);
+    }
+
+    window.addEventListener('resize', updateStageViewport);
+    window.addEventListener('orientationchange', () => setTimeout(updateStageViewport, 140));
+    document.addEventListener('fullscreenchange', updateStageViewport);
+
+    /* ============================================================
+       3. APP REGISTRY (ALL WINDOWS 11 CORE + PLAY STORE APPS)
+       ============================================================ */
+    const APPS = {
+      explorer: { id: 'explorer', name: 'File Explorer', desktopName: 'This PC', core: true, desktop: true, pinned: true, hint: 'এটি Windows 11 Tabbed File Explorer। এখান থেকে C:, D: ড্রাইভ ও ফোল্ডার ম্যানেজ করুন।', svg: `<svg viewBox="0 0 48 48"><path d="M6 12C6 9.8 7.8 8 10 8H19L23 12H38C40.2 12 42 13.8 42 16V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V12Z" fill="#f59e0b"/><path d="M6 17H42V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V17Z" fill="#fbbf24"/></svg>` },
+      recycle: { id: 'recycle', name: 'Recycle Bin', desktopName: 'Recycle Bin', core: true, desktop: true, pinned: false, hint: 'ডিলিট করা ফাইল এখানে জমা হয়। এখান থেকে Restore বা Empty করা যায়।', svg: `<svg viewBox="0 0 48 48"><path d="M12 14H36L34 40C33.9 41.1 33 42 31.9 42H16.1C15 42 14.1 41.1 14 40L12 14Z" fill="#cbd5e1"/><rect x="9" y="11" width="30" height="3" fill="#94a3b8"/><rect x="18" y="7" width="12" height="4" fill="#64748b"/></svg>` },
+      userfolder: { id: 'userfolder', name: 'Imran', desktopName: 'Imran', core: true, desktop: true, pinned: false, hint: 'এটি আপনার ব্যক্তিগত User Folder (Desktop, Documents, Pictures)।', svg: `<svg viewBox="0 0 48 48"><path d="M6 12C6 9.8 7.8 8 10 8H19L23 12H38C40.2 12 42 13.8 42 16V36C42 38.2 40.2 40 38 40H10C7.8 40 6 38.2 6 36V12Z" fill="#38bdf8"/><circle cx="24" cy="24" r="5" fill="#fff"/><path d="M16 35C16 31 20 29 24 29C28 29 32 31 32 35" fill="#e0f2fe"/></svg>` },
+      control: { id: 'control', name: 'Control Panel', desktopName: 'Control Panel', core: true, desktop: true, pinned: false, hint: 'এটি ক্লাসিক Windows Control Panel। পুরোনো সিস্টেম, নেটওয়ার্ক ও প্রোগ্রাম সেটিংস এখানে থাকে।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="5" fill="#0284c7"/><rect x="11" y="14" width="11" height="9" rx="2" fill="#e0f2fe"/><rect x="26" y="14" width="11" height="9" rx="2" fill="#7dd3fc"/><rect x="11" y="26" width="26" height="8" rx="2" fill="#bae6fd"/></svg>` },
+      network: { id: 'network', name: 'Network', desktopName: 'Network', core: true, desktop: true, pinned: false, hint: 'এটি Network। একই Wi-Fi-তে যুক্ত অন্যান্য পিসি ও প্রিন্টার এখানে দেখা যায়।', svg: `<svg viewBox="0 0 48 48"><rect x="14" y="8" width="20" height="14" rx="2" fill="#38bdf8"/><rect x="6" y="28" width="14" height="11" rx="2" fill="#0ea5e9"/><rect x="28" y="28" width="14" height="11" rx="2" fill="#0ea5e9"/><path d="M24 22V25M13 28V25H35V28" stroke="#bae6fd" stroke-width="2" fill="none"/></svg>` },
+      store: { id: 'store', name: 'H₂O Play Store', desktopName: 'Play Store', core: true, desktop: true, pinned: true, hint: 'এটি Microsoft / H₂O Store! এখান থেকে MS Excel, Word, PowerPoint, VS Code ইনস্টল করুন।', svg: `<svg viewBox="0 0 48 48"><rect x="5" y="7" width="38" height="34" rx="9" fill="#0ea5e9"/><path d="M18 16L33 24L18 32V16Z" fill="#fff"/><path d="M18 16L25.5 24L18 32" fill="#bae6fd"/></svg>` },
+      browser: { id: 'browser', name: 'Microsoft Edge', desktopName: 'Edge Browser', core: true, desktop: true, pinned: true, hint: 'এটি Microsoft Edge (H₂O Browser)। ট্যাব, বুকমার্ক ও অফলাইন লার্নিং পেজ আছে।', svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#0ea5e9"/><path d="M12 28C15 35 28 38 35 30C30 33 21 31 19 25C18 20 23 16 29 17C34 18 37 22 37 22C36 14 29 9 22 10C14 11 9 19 12 28Z" fill="#e0f2fe"/></svg>` },
+      guide: { id: 'guide', name: 'বাংলা গাইড', desktopName: 'বাংলা গাইড', core: true, desktop: true, pinned: false, hint: 'এটি H₂O বাংলা গাইড — ৮ ধাপের প্র্যাকটিস চেকলিস্ট সম্পন্ন করুন!', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="10" fill="#0284c7"/><path d="M24 12C24 12 15 22 15 28.5C15 33.5 19 37.5 24 37.5C29 37.5 33 33.5 33 28.5C33 22 24 12 24 12Z" fill="#e0f2fe"/></svg>` },
+      notepad: { id: 'notepad', name: 'Notepad', desktopName: 'Notepad', core: true, desktop: true, pinned: false, hint: 'এটি Windows 11 Tabbed Notepad।', svg: `<svg viewBox="0 0 48 48"><rect x="9" y="6" width="30" height="36" rx="4" fill="#38bdf8"/><rect x="13" y="14" width="22" height="3" fill="#fff"/><rect x="13" y="21" width="22" height="3" fill="#fff"/><rect x="13" y="28" width="14" height="3" fill="#fff"/></svg>` },
+      cmd: { id: 'cmd', name: 'Windows Terminal', desktopName: 'Terminal', core: true, desktop: true, pinned: false, hint: 'এটি Windows Terminal (CMD)। help, dir, ipconfig, systeminfo চালিয়ে দেখুন।', svg: `<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="5" fill="#0f172a" stroke="#475569" stroke-width="2"/><path d="M13 18L20 24L13 30" stroke="#38bdf8" stroke-width="3" fill="none"/><path d="M23 30H34" stroke="#e2e8f0" stroke-width="3"/></svg>` },
+      settings: { id: 'settings', name: 'Settings', desktopName: 'Settings', core: true, desktop: false, pinned: true, hint: 'এটি Windows 11 Settings — আসল উইন্ডোজের ১১টি ক্যাটাগরিই এখানে আছে!', svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#3b82f6"/><circle cx="24" cy="24" r="7" fill="#eff6ff"/></svg>` },
+      taskmgr: { id: 'taskmgr', name: 'Task Manager', desktopName: 'Task Manager', core: true, desktop: false, pinned: false, hint: 'এটি Windows 11 Task Manager। লাইভ CPU/RAM গ্রাফ ও End Task সুবিধা আছে।', svg: `<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="5" fill="#064e3b"/><path d="M10 30L17 22L23 27L31 15L38 24" stroke="#34d399" stroke-width="3.5" fill="none"/></svg>` },
+      calc: { id: 'calc', name: 'Calculator', desktopName: 'Calculator', core: true, desktop: false, pinned: false, hint: 'এটি Windows 11 Calculator (Standard & Scientific)।', svg: `<svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36" rx="5" fill="#4f46e5"/><rect x="14" y="10" width="20" height="8" rx="2" fill="#e0e7ff"/><circle cx="17" cy="25" r="2.5" fill="#fff"/><circle cx="24" cy="25" r="2.5" fill="#fff"/><circle cx="31" cy="25" r="2.5" fill="#38bdf8"/></svg>` },
+      paint: { id: 'paint', name: 'Paint', desktopName: 'Paint', core: true, desktop: false, pinned: false, hint: 'এটি Windows 11 Paint। ব্রাশ, ইরেজার ও PNG সেভ সুবিধা আছে।', svg: `<svg viewBox="0 0 48 48"><path d="M24 7C14 7 7 14 7 23C7 31 13 36 19 36C21 36 22 37.5 22 39C22 40.5 23.5 41 25.5 41C35 41 41 33 41 23C41 14 33.5 7 24 7Z" fill="#f472b6"/><circle cx="16" cy="20" r="3" fill="#fef08a"/><circle cx="24" cy="15" r="3" fill="#38bdf8"/></svg>` },
+      security: { id: 'security', name: 'Windows Security', desktopName: 'Security', core: true, desktop: false, pinned: false, hint: 'এটি Windows Security (Defender)। Quick Scan চালিয়ে অ্যান্টিভাইরাস প্র্যাকটিস করুন।', svg: `<svg viewBox="0 0 48 48"><path d="M24 5L8 11V23C8 33 15 40 24 43C33 40 40 33 40 23V11L24 5Z" fill="#0ea5e9"/><path d="M17 24L22 29L32 19" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>` },
+      run: { id: 'run', name: 'Run', desktopName: 'Run', core: true, desktop: false, pinned: false, hint: 'এটি Run Dialog (Win+R)। cmd, notepad, calc, control, winver, excel, word লিখে এন্টার চাপুন।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="5" fill="#2563eb"/><path d="M19 18L31 24L19 30V18Z" fill="#fff"/></svg>` },
+      /* --- PLAY STORE INSTALLABLE APPS --- */
+      excel: { id: 'excel', name: 'Microsoft Excel', desktopName: 'MS Excel', core: false, desktop: true, pinned: true, cat: 'Office', size: '84 MB', desc: 'Desktop spreadsheet with =SUM, =AVERAGE, =MAX, =MIN, =IF formulas & templates.', hint: 'এটি Microsoft Excel! ফর্মুলা (=SUM, =AVERAGE, =IF) ও বাংলা টেমপ্লেট ব্যবহার করুন।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#107C41"/><rect x="22" y="11" width="15" height="26" rx="2" fill="#21A366"/><path d="M12 16H16.5L19.5 22L22.5 16H27L21.8 24L27.2 32H22.7L19.5 26L16.3 32H11.8L17.2 24L12 16Z" fill="#fff"/></svg>` },
+      word: { id: 'word', name: 'Microsoft Word', desktopName: 'MS Word', core: false, desktop: true, pinned: true, cat: 'Office', size: '78 MB', desc: 'A4 word processor with full Ribbon, Tables, CV/Letter templates & .doc export.', hint: 'এটি Microsoft Word! A4 পেজে লিখে .doc হিসেবে ডাউনলোড করুন।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#185ABD"/><rect x="22" y="11" width="15" height="26" rx="2" fill="#2B7CD3"/><path d="M11 16H14.5L17 27L19.5 17H22.5L25 27L27.5 16H31L27 32H23.5L21 22L18.5 32H15L11 16Z" fill="#fff"/></svg>` },
+      ppt: { id: 'ppt', name: 'Microsoft PowerPoint', desktopName: 'PowerPoint', core: false, desktop: true, pinned: false, cat: 'Office', size: '68 MB', desc: '16:9 presentation maker with themes & fullscreen Slideshow.', hint: 'এটি PowerPoint! স্লাইড বানিয়ে Present বাটনে ক্লিক করুন।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="7" fill="#C43E1C"/><circle cx="29" cy="24" r="9" fill="#ED6C47"/><path d="M13 16H21C24 16 26 18 26 21C26 24 24 26 21 26H16.5V32H13V16Z" fill="#fff"/></svg>` },
+      vscode: { id: 'vscode', name: 'VS Code Lite', desktopName: 'VS Code', core: false, desktop: true, pinned: false, cat: 'Developer', size: '52 MB', desc: 'HTML/CSS/JS code editor with instant Live Preview.', hint: 'এটি VS Code Lite! কোড লিখে Live Preview দেখুন।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#007ACC"/><path d="M32 12L17 24L32 36V12Z" fill="#fff" fill-opacity="0.9"/><path d="M14 17L22 24L14 31" stroke="#bae6fd" stroke-width="3.5" fill="none"/></svg>` },
+      clock: { id: 'clock', name: 'Clock', desktopName: 'Clock', core: false, desktop: true, pinned: false, cat: 'Productivity', size: '18 MB', desc: 'World Clock, Stopwatch with Laps & Countdown Timer.', hint: 'এটি Windows 11 Clock অ্যাপ।', svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#0ea5e9"/><circle cx="24" cy="24" r="14" fill="#0f172a"/><path d="M24 14V24L31 28" stroke="#38bdf8" stroke-width="3" fill="none"/></svg>` },
+      photos: { id: 'photos', name: 'Photos', desktopName: 'Photos', core: false, desktop: true, pinned: false, cat: 'Media', size: '24 MB', desc: 'Windows 11 Photo & Wallpaper Gallery viewer.', hint: 'এটি Windows 11 Photos অ্যাপ।', svg: `<svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="6" fill="#0284c7"/><circle cx="17" cy="18" r="4" fill="#fde047"/><path d="M8 36L20 23L29 31L34 26L40 36H8Z" fill="#38bdf8"/></svg>` },
+      snip: { id: 'snip', name: 'Snipping Tool', desktopName: 'Snipping Tool', core: false, desktop: true, pinned: false, cat: 'Productivity', size: '14 MB', desc: 'Screenshot & Screen Recorder UI (Windows 11).', hint: 'এটি Snipping Tool। পিসির স্ক্রিনশট নেওয়ার জন্য এটি ব্যবহার করা হয়।', svg: `<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 3"/><circle cx="24" cy="24" r="6" fill="#38bdf8"/></svg>` },
+      media: { id: 'media', name: 'Media Player', desktopName: 'Media Player', core: false, desktop: true, pinned: false, cat: 'Media', size: '31 MB', desc: 'Windows 11 Audio & Video Player UI.', hint: 'এটি Windows 11 Media Player।', svg: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#ec4899"/><path d="M20 16L33 24L20 32V16Z" fill="#fff"/></svg>` }
+    };
+
+    /* ============================================================
+       4. PERSISTENT STATE & VIRTUAL FILE SYSTEM
+       ============================================================ */
+    const DEFAULT_FS = {
+      'Desktop': [{ id: 'f1', name: 'Economics_Notes.txt', type: 'txt', content: 'Windows 11 Practice Notes:\n- Right click Desktop for New Folder & View options.\n- Right click Start button for Win+X menu.' }],
+      'Documents': [
+        { id: 'f2', name: 'Shop_Hisab.xlsx.json', type: 'excel', content: JSON.stringify({ A1:{raw:'পণ্য',bold:true,bg:'#dcfce7'}, B1:{raw:'দাম',bold:true,bg:'#dcfce7'}, C1:{raw:'পরিমাণ',bold:true,bg:'#dcfce7'}, D1:{raw:'মোট',bold:true,bg:'#dcfce7'}, A2:{raw:'চাল ৫ কেজি'}, B2:{raw:'380'}, C2:{raw:'3'}, D2:{raw:'=B2*C2'}, A3:{raw:'তেল ২ লিটার'}, B3:{raw:'340'}, C3:{raw:'2'}, D3:{raw:'=B3*C3'}, A4:{raw:'মোট',bold:true}, D4:{raw:'=SUM(D2:D3)',bold:true} }) },
+        { id: 'f3', name: 'Job_CV.docx.html', type: 'word', content: '<h2 style="color:#185ABD">IMRAN HOSSAIN — CV</h2><p>Skills: Windows 11, MS Excel, MS Word, Computer Operation.</p>' }
+      ],
+      'Downloads': [{ id: 'f4', name: 'H2O_Guide.txt', type: 'txt', content: 'H₂O OS 11 Offline Guide.' }],
+      'Pictures': [], 'Music': [], 'Videos': [],
+      'Local Disk (C:)': [{ id: 'f5', name: 'Windows', type: 'folder' }, { id: 'f6', name: 'Program Files', type: 'folder' }, { id: 'f7', name: 'Users', type: 'folder' }],
+      'Local Disk (D:)': [{ id: 'f8', name: 'Study_Files', type: 'folder' }],
+      'USB Drive (E:)': [{ id: 'f9', name: 'Backup_Data', type: 'folder' }]
+    };
+
+    let state = {
+      fs: JSON.parse(localStorage.getItem('h2o_v4_fs')) || JSON.parse(JSON.stringify(DEFAULT_FS)),
+      bin: JSON.parse(localStorage.getItem('h2o_v4_bin')) || [],
+      installed: JSON.parse(localStorage.getItem('h2o_v4_inst')) || ['excel', 'word'],
+      settings: Object.assign({
+        theme: 'dark', wallpaper: 'wp-bloom', accent: '#38bdf8', baseH: 580, rotPref: 'auto',
+        brightness: 100, volume: 80, nightLight: false, learnMode: true, lang: 'ENG',
+        tbAlign: 'center', showSearch: true, showWidgets: true, showTV: true, showCopilot: true,
+        iconSize: 'md', showDesktopIcons: true, singleTap: true,
+        qs: { wifi: true, bt: true, air: false, saver: false }
+      }, JSON.parse(localStorage.getItem('h2o_v4_set') || '{}')),
+      checklist: Object.assign({
+        fullscreen: false, winx: false, settings11: false, installApp: false,
+        excelFormula: false, wordDoc: false, newFolder: false, runCmd: false
+      }, JSON.parse(localStorage.getItem('h2o_v4_chk') || '{}')),
+      notifs: [
+        { title: '🛡️ Windows Security', desc: 'No threats found. Your PC is protected.', time: '2m ago' },
+        { title: '🔄 H₂O Update', desc: 'Your device is up to date (24H2).', time: '10m ago' },
+        { title: '🛍️ H₂O Play Store', desc: 'MS Excel & MS Word are ready to practice!', time: 'Now' }
+      ],
+      desktops: ['Desktop 1', 'Desktop 2'],
+      activeDesk: 0,
+      windows: [],
+      topZ: 100,
+      activeWinId: null,
+      startAllApps: false
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem('h2o_v4_fs', JSON.stringify(state.fs));
+        localStorage.setItem('h2o_v4_bin', JSON.stringify(state.bin));
+        localStorage.setItem('h2o_v4_inst', JSON.stringify(state.installed));
+        localStorage.setItem('h2o_v4_set', JSON.stringify(state.settings));
+        localStorage.setItem('h2o_v4_chk', JSON.stringify(state.checklist));
+      } catch (e) {}
+    }
+
+    function isAvailable(id) { return APPS[id] && (APPS[id].core || state.installed.includes(id)); }
+    function completeTask(k, msg) {
+      if (!state.checklist[k]) {
+        state.checklist[k] = true; saveState();
+        showToast('🎉 প্র্যাকটিস ধাপ সম্পন্ন!', msg);
+        state.windows.filter(w => w.appId === 'guide').forEach(w => renderGuide(w.id));
+      }
+    }
+
+    /* ============================================================
+       5. SETTINGS, CLOCK, POWER, TOAST & MODAL
+       ============================================================ */
+    function applySettings() {
+      const s = state.settings;
+      document.documentElement.classList.toggle('dark', s.theme === 'dark');
+      document.documentElement.style.setProperty('--accent', s.accent);
+      stageEl.className = s.wallpaper;
+      document.getElementById('night-overlay').style.opacity = s.nightLight ? '1' : '0';
+      document.getElementById('bright-overlay').style.opacity = ((100 - s.brightness) / 100) * 0.72;
+      document.getElementById('qs-bright').value = s.brightness;
+      document.getElementById('qs-vol').value = s.volume;
+      document.getElementById('learn-banner').classList.toggle('hidden', !s.learnMode);
+      document.getElementById('qs-theme-lbl').textContent = s.theme === 'dark' ? 'Dark Mode' : 'Light Mode';
+      document.getElementById('tb-lang-btn').textContent = s.lang;
+      document.getElementById('lang-chk-eng').textContent = s.lang === 'ENG' ? '✓' : '';
+      document.getElementById('lang-chk-bn').textContent = s.lang === 'বাংলা' ? '✓' : '';
+
+      // Taskbar visibility toggles
+      document.getElementById('tb-left').style.display = (s.tbAlign === 'left' || !s.showWidgets) ? 'none' : 'flex';
+      document.getElementById('tb-search-btn').classList.toggle('hidden', !s.showSearch);
+      document.getElementById('tb-tv-btn').classList.toggle('hidden', !s.showTV);
+      document.getElementById('tb-copilot-btn').classList.toggle('hidden', !s.showCopilot);
+
+      // Quick Settings active states
+      ['wifi', 'bt', 'air', 'saver'].forEach(k => {
+        const el = document.getElementById('qs-' + k);
+        if (el) el.classList.toggle('btn-primary', !!s.qs[k]);
+      });
+      document.getElementById('qs-nl').classList.toggle('btn-primary', s.nightLight);
+
+      // Desktop icon size & visibility
+      const di = document.getElementById('desktop-icons');
+      di.className = s.iconSize === 'lg' ? 'size-lg' : s.iconSize === 'sm' ? 'size-sm' : '';
+      di.style.visibility = s.showDesktopIcons ? 'visible' : 'hidden';
+      saveState();
+    }
+
+    function toggleSetting(k) { state.settings[k] = !state.settings[k]; applySettings(); }
+    function toggleQS(k) { state.settings.qs[k] = !state.settings.qs[k]; applySettings(); }
+    function toggleTheme() { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; applySettings(); }
+    function setBrightness(v) { state.settings.brightness = +v; applySettings(); }
+    function toggleLearnMode() { state.settings.learnMode = !state.settings.learnMode; applySettings(); }
+    function setLang(l) { state.settings.lang = l; applySettings(); closeFlyouts(); showToast('Keyboard Language', `Switched to ${l}`); }
+    function setHint(t) { document.getElementById('learn-text').textContent = t; }
+
+    function updateClock() {
+      const n = new Date();
+      const t24 = n.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      const t12 = n.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      document.getElementById('lock-time').textContent = t24;
+      document.getElementById('tray-time').textContent = t12;
+      document.getElementById('widget-time').textContent = t12;
+      document.getElementById('tray-date').textContent = n.toLocaleDateString('en-US');
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function unlockOS() {
+      const ls = document.getElementById('lock-screen');
+      ls.style.opacity = '0'; setTimeout(() => ls.classList.add('hidden'), 240);
+    }
+
+    function triggerPower(act) {
+      closeFlyouts();
+      if (act === 'lock') { const ls = document.getElementById('lock-screen'); ls.classList.remove('hidden'); requestAnimationFrame(() => ls.style.opacity = '1'); return; }
+      const ps = document.getElementById('power-screen'), sp = document.getElementById('power-spin'), msg = document.getElementById('power-msg'), btn = document.getElementById('power-on-btn');
+      ps.classList.remove('hidden'); sp.classList.remove('hidden'); btn.classList.add('hidden');
+      if (act === 'restart') { msg.textContent = 'Restarting H₂O OS 11...'; setTimeout(() => { ps.classList.add('hidden'); triggerPower('lock'); }, 1500); }
+      else { msg.textContent = act === 'sleep' ? 'Going to sleep...' : 'Shutting down H₂O OS 11...'; setTimeout(() => { sp.classList.add('hidden'); msg.textContent = act === 'sleep' ? 'H₂O OS is sleeping.' : 'H₂O OS is powered off.'; btn.classList.remove('hidden'); }, 1200); }
+    }
+    function powerOnOS() { document.getElementById('power-screen').classList.add('hidden'); triggerPower('lock'); }
+
+    function showToast(title, msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div'); el.className = 'toast mica';
+      el.innerHTML = `<div style="font-weight:600;font-size:11.5px">${title}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${msg}</div>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function showModal({ title, desc = '', input = false, defaultValue = '', okText = 'OK' }) {
+      return new Promise(resolve => {
+        const bd = document.getElementById('modal-backdrop'), inp = document.getElementById('modal-input');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        document.getElementById('modal-ok').textContent = okText;
+        inp.classList.toggle('hidden', !input);
+        if (input) { inp.value = defaultValue; setTimeout(() => inp.focus(), 40); }
+        bd.classList.remove('hidden');
+        const done = v => { bd.classList.add('hidden'); document.getElementById('modal-ok').onclick = null; document.getElementById('modal-cancel').onclick = null; inp.onkeydown = null; resolve(v); };
+        document.getElementById('modal-ok').onclick = () => done(input ? inp.value.trim() : true);
+        document.getElementById('modal-cancel').onclick = () => done(null);
+        inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value.trim()); if (e.key === 'Escape') done(null); };
+      });
+    }
+
+    /* ============================================================
+       6. DESKTOP, START MENU, SEARCH, NOTIFICATIONS, COPILOT & CTX
+       ============================================================ */
+    function renderDesktop() {
+      const box = document.getElementById('desktop-icons'); box.innerHTML = '';
+      Object.values(APPS).filter(a => a.desktop && isAvailable(a.id)).forEach(app => {
+        const b = document.createElement('button'); b.className = 'desk-icon';
+        b.innerHTML = `<div class="desk-icon-svg">${app.svg}</div><div class="desk-icon-lbl">${app.desktopName}</div>`;
+        b.onclick = e => {
+          e.stopPropagation();
+          box.querySelectorAll('.desk-icon').forEach(x => x.classList.remove('selected'));
+          b.classList.add('selected');
+          if (state.settings.singleTap) openApp(app.id);
+        };
+        b.ondblclick = e => { e.stopPropagation(); openApp(app.id); };
+        box.appendChild(b);
+      });
+    }
+
+    function renderStartMenu(q = '') {
+      const body = document.getElementById('start-body');
+      const s = q.toLowerCase();
+      const avail = Object.values(APPS).filter(a => isAvailable(a.id) && (a.name.toLowerCase().includes(s) || a.desktopName.toLowerCase().includes(s)));
+
+      if (state.startAllApps || s) {
+        const sorted = [...avail].sort((a, b) => a.name.localeCompare(b.name));
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-weight:600;font-size:11.5px">All apps (A–Z)</span>
+            <button class="btn" onclick="state.startAllApps=false;renderStartMenu()">← Back</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px">
+            ${sorted.map(a => `<button class="ctx-item" onclick="openApp('${a.id}');closeFlyouts()"><span style="display:flex;align-items:center;gap:8px"><span style="width:20px;height:20px;display:inline-block">${a.svg}</span>${a.name}</span></button>`).join('')}
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-weight:600;font-size:11.5px">Pinned</span>
+            <button class="btn" onclick="state.startAllApps=true;renderStartMenu()">All apps &gt;</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px">
+            ${avail.slice(0, 18).map(a => `<button class="btn" style="flex-direction:column;padding:7px 2px;background:transparent" onclick="openApp('${a.id}');closeFlyouts()"><div style="width:28px;height:28px">${a.svg}</div><span style="font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis">${a.desktopName}</span></button>`).join('')}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-weight:600;font-size:11.5px">Recommended</span>
+            <button class="btn" onclick="openApp('explorer');closeFlyouts()">More &gt;</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <button class="ctx-item" style="background:var(--card-bg)" onclick="openApp('excel',{file:state.fs['Documents'][0],title:'Shop_Hisab.xlsx'});closeFlyouts()"><span>📗 Shop_Hisab.xlsx</span><small style="color:var(--muted)">10m ago</small></button>
+            <button class="ctx-item" style="background:var(--card-bg)" onclick="openApp('word',{file:state.fs['Documents'][1],title:'Job_CV.docx'});closeFlyouts()"><span>📘 Job_CV.docx</span><small style="color:var(--muted)">1h ago</small></button>
+            <button class="ctx-item" style="background:var(--card-bg)" onclick="openApp('notepad',{file:state.fs['Desktop'][0],title:'Economics_Notes.txt'});closeFlyouts()"><span>📄 Economics_Notes.txt</span><small style="color:var(--muted)">Today</small></button>
+            <button class="ctx-item" style="background:var(--card-bg)" onclick="openApp('guide');closeFlyouts()"><span>💧 H₂O_Guide.pdf</span><small style="color:var(--muted)">Pinned</small></button>
+          </div>
+        `;
+      }
+    }
+    document.getElementById('start-search').oninput = e => renderStartMenu(e.target.value);
+
+    function renderSearchFlyout(q = '') {
+      const box = document.getElementById('search-results'), s = q.toLowerCase();
+      const matches = Object.values(APPS).filter(a => isAvailable(a.id) && a.name.toLowerCase().includes(s));
+      box.innerHTML = `
+        <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px">${s ? 'Best matches' : 'Top apps'}</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">
+          ${matches.slice(0, 8).map(a => `<button class="btn" style="flex-direction:column;padding:8px 4px" onclick="openApp('${a.id}');closeFlyouts()"><div style="width:26px;height:26px">${a.svg}</div><span style="font-size:10px">${a.desktopName}</span></button>`).join('')}
+        </div>
+        <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px">Search Highlights</div>
+        <div style="padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(14,165,233,0.2),rgba(99,102,241,0.2));font-size:11.5px">💧 H₂O OS 11 — পিসির সব শর্টকাট ও অফিস অ্যাপ প্র্যাকটিস করুন!</div>
+      `;
+    }
+    document.getElementById('global-search-inp').oninput = e => renderSearchFlyout(e.target.value);
+
+    function renderNotifsAndCal() {
+      const nl = document.getElementById('notif-list');
+      nl.innerHTML = state.notifs.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:12px;font-size:11px">No new notifications</div>` :
+        state.notifs.map(n => `<div style="padding:7px 9px;border-radius:8px;background:var(--card-bg);font-size:11px"><div style="display:flex;justify-content:space-between;font-weight:600"><span>${n.title}</span><small style="color:var(--muted)">${n.time}</small></div><div style="color:var(--muted);margin-top:2px">${n.desc}</div></div>`).join('');
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth(), td = now.getDate();
+      document.getElementById('cal-title').textContent = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const fd = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate(), cg = document.getElementById('cal-grid');
+      cg.innerHTML = '<div></div>'.repeat(fd) + Array.from({ length: dim }, (_, i) => `<div style="padding:4px 0;border-radius:99px;${i + 1 === td ? 'background:var(--accent-dark);color:#fff;font-weight:700' : ''}">${i + 1}</div>`).join('');
+    }
+    function clearNotifs() { state.notifs = []; renderNotifsAndCal(); }
+
+    function askCopilot(topic) {
+      const chat = document.getElementById('copilot-chat');
+      const ans = {
+        shortcuts: '<b>দরকারি শর্টকাট:</b><br>• Ctrl+C / V = Copy / Paste<br>• Ctrl+Z = Undo<br>• Alt+F4 = অ্যাপ বন্ধ করা<br>• Win+E = File Explorer<br>• Win+R = Run ডায়ালগ',
+        taskmgr: '<b>Task Manager:</b> কোন অ্যাপ কত CPU ও RAM নিচ্ছে তা দেখতে এবং হ্যাং হওয়া অ্যাপ End Task করে বন্ধ করতে এটি কাজে লাগে।',
+        explorer: '<b>File Explorer:</b> পিসির সব ফাইল, ফোল্ডার ও হার্ডডিস্ক ড্রাইভ (C:, D:, E:) দেখার ও সাজানোর মূল সফটওয়্যার।',
+        control: '<b>Control Panel vs Settings:</b> Settings হলো Windows 11-এর নতুন আধুনিক সেটিংস, আর Control Panel হলো পুরোনো ক্লাসিক অ্যাডভান্সড সেটিংস।'
+      };
+      chat.innerHTML += `<div style="padding:8px 10px;border-radius:10px;background:rgba(14,165,233,0.16);border:1px solid var(--border)">${ans[topic]}</div>`;
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function renderTaskbar() {
+      const box = document.getElementById('tb-apps'); box.innerHTML = '';
+      const pinned = Object.values(APPS).filter(a => a.pinned && isAvailable(a.id)).map(a => a.id);
+      const opened = [...new Set(state.windows.filter(w => w.desk === state.activeDesk).map(w => w.appId))];
+      [...new Set([...pinned, ...opened])].forEach(id => {
+        const app = APPS[id], wins = state.windows.filter(w => w.appId === id && w.desk === state.activeDesk);
+        const isOpen = wins.length > 0, isAct = wins.some(w => w.id === state.activeWinId && !w.minimized);
+        const b = document.createElement('button');
+        b.className = 'tb-btn' + (isAct ? ' active' : ''); b.title = app.name;
+        b.innerHTML = `<div style="width:20px;height:20px">${app.svg}</div>${isOpen ? '<span class="tb-dot"></span>' : ''}`;
+        b.onclick = () => {
+          if (!isOpen) openApp(id);
+          else { const w = wins[wins.length - 1]; if (w.id === state.activeWinId && !w.minimized) minimizeWin(w.id); else restoreWin(w.id); }
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function toggleFlyout(id) {
+      const el = document.getElementById(id), was = el.classList.contains('hidden');
+      closeFlyouts();
+      if (was) {
+        el.classList.remove('hidden');
+        if (id === 'start-menu') renderStartMenu();
+        if (id === 'search-flyout') renderSearchFlyout();
+        if (id === 'notif-flyout') renderNotifsAndCal();
+        if (id === 'winx-menu') completeTask('winx', '২. Start-এ রাইট-ক্লিক করে Win+X মেনু খুলেছেন!');
+      }
+    }
+    function openSearch() { toggleFlyout('search-flyout'); setTimeout(() => document.getElementById('global-search-inp').focus(), 40); }
+    function closeFlyouts() {
+      ['start-menu', 'search-flyout', 'quick-settings', 'notif-flyout', 'hidden-tray', 'lang-flyout', 'winx-menu', 'widgets-board', 'copilot-panel', 'context-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    }
+
+    // Authentic Windows 11 Context Menu + Classic Shift+F10 Menu
+    const deskEl = document.getElementById('desktop'), ctxEl = document.getElementById('context-menu');
+    let lpTimer = null;
+    function renderContextMenu(classic = false) {
+      if (!classic) {
+        ctxEl.innerHTML = `
+          <div style="display:flex;justify-content:space-around;padding:4px 2px;border-bottom:1px solid var(--border);margin-bottom:4px">
+            <button class="win-ctrl" onclick="showToast('Cut','আইটেম কাট করার বাটন।');closeFlyouts()" title="Cut">✂️</button>
+            <button class="win-ctrl" onclick="showToast('Copy','আইটেম কপি করার বাটন।');closeFlyouts()" title="Copy">📋</button>
+            <button class="win-ctrl" onclick="showToast('Paste','পেস্ট করার বাটন।');closeFlyouts()" title="Paste">📥</button>
+            <button class="win-ctrl" onclick="showToast('Rename','নাম পরিবর্তনের বাটন।');closeFlyouts()" title="Rename">✏️</button>
+            <button class="win-ctrl" onclick="showToast('Share','শেয়ার করার বাটন।');closeFlyouts()" title="Share">📤</button>
+            <button class="win-ctrl" onclick="showToast('Delete','ডিলিট করার বাটন।');closeFlyouts()" title="Delete">🗑️</button>
+          </div>
+          <button class="ctx-item" onclick="cycleIconSize()"><span>👁️ View (Icon Size: ${state.settings.iconSize.toUpperCase()})</span><span>▸</span></button>
+          <button class="ctx-item" onclick="showToast('Sort by','আইকনগুলো Name অনুযায়ী সাজানো হয়েছে।');closeFlyouts()"><span>⇅ Sort by (Name)</span><span>▸</span></button>
+          <button class="ctx-item" onclick="desktopAction('refresh')"><span>↻ Refresh</span></button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" onclick="desktopAction('new-folder')"><span>📁 New Folder</span></button>
+          <button class="ctx-item" onclick="desktopAction('new-file')"><span>📄 New Text Document</span></button>
+          <button class="ctx-item" onclick="openApp('word');closeFlyouts()"><span>📘 New MS Word Doc</span></button>
+          <button class="ctx-item" onclick="openApp('excel');closeFlyouts()"><span>📗 New MS Excel Sheet</span></button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" onclick="openApp('settings',{tab:'system'});closeFlyouts()"><span>🖥️ Display settings</span></button>
+          <button class="ctx-item" onclick="openApp('settings',{tab:'personalization'});closeFlyouts()"><span>🎨 Personalize</span></button>
+          <button class="ctx-item" onclick="openApp('cmd');closeFlyouts()"><span>💻 Open in Terminal</span></button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" onclick="renderContextMenu(true)"><span>⊞ Show more options</span><small style="color:var(--muted)">Shift+F10</small></button>
+        `;
+      } else {
+        ctxEl.innerHTML = `
+          <div style="font-size:10px;color:var(--muted);padding:2px 8px">Classic Windows Menu</div>
+          <button class="ctx-item" onclick="toggleSetting('showDesktopIcons');closeFlyouts()"><span>Show desktop icons</span><span>${state.settings.showDesktopIcons ? '✓' : ''}</span></button>
+          <button class="ctx-item" onclick="desktopAction('refresh')"><span>Refresh</span></button>
+          <button class="ctx-item" onclick="showToast('Undo','সর্বশেষ ফাইল অ্যাকশন বাতিল করে।');closeFlyouts()"><span>Undo Delete (Ctrl+Z)</span></button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" onclick="openApp('control');closeFlyouts()"><span>Control Panel</span></button>
+          <button class="ctx-item" onclick="openApp('settings',{tab:'system'});closeFlyouts()"><span>Display settings</span></button>
+          <button class="ctx-item" onclick="openApp('settings',{tab:'personalization'});closeFlyouts()"><span>Personalize</span></button>
+          <button class="ctx-item" onclick="renderContextMenu(false)"><span>← Back to Win 11 Menu</span></button>
+        `;
+      }
+    }
+    function cycleIconSize() {
+      const m = ['md', 'lg', 'sm'];
+      state.settings.iconSize = m[(m.indexOf(state.settings.iconSize) + 1) % 3];
+      applySettings(); closeFlyouts();
+    }
+    function openCtx(cx, cy) {
+      closeFlyouts(); renderContextMenu(false);
+      const p = toStageCoords(cx, cy);
+      ctxEl.classList.remove('hidden');
+      ctxEl.style.left = Math.max(6, Math.min(p.x, stageW - 238)) + 'px';
+      ctxEl.style.top = Math.max(6, Math.min(p.y, stageH - 310)) + 'px';
+    }
+    deskEl.addEventListener('contextmenu', e => { if (!e.target.closest('.os-win')) { e.preventDefault(); openCtx(e.clientX, e.clientY); } });
+    deskEl.addEventListener('touchstart', e => {
+      if (e.target.closest('.os-win') || e.target.closest('button')) return;
+      const t = e.touches[0]; lpTimer = setTimeout(() => openCtx(t.clientX, t.clientY), 550);
+    }, { passive: true });
+    deskEl.addEventListener('touchend', () => clearTimeout(lpTimer));
+    deskEl.addEventListener('touchmove', () => clearTimeout(lpTimer));
+    document.addEventListener('click', e => { if (!e.target.closest('#taskbar') && !e.target.closest('.flyout') && !e.target.closest('#widgets-board') && !e.target.closest('#copilot-panel') && !e.target.closest('#context-menu')) closeFlyouts(); });
+
+    async function desktopAction(act) {
+      closeFlyouts();
+      if (act === 'refresh') { const d = document.getElementById('desktop-icons'); d.style.opacity = '0.2'; setTimeout(() => d.style.opacity = '1', 140); }
+      else if (act === 'new-folder') {
+        const n = await showModal({ title: 'New Folder', desc: 'ফোল্ডারের নাম:', input: true, defaultValue: 'New Folder' });
+        if (n) { state.fs['Desktop'].push({ id: 'f_' + Date.now(), name: n, type: 'folder' }); saveState(); completeTask('newFolder', '৭. নতুন ফোল্ডার তৈরি করেছেন!'); showToast('Folder Created', n); }
+      } else if (act === 'new-file') {
+        const n = await showModal({ title: 'New Text Document', desc: 'ফাইলের নাম:', input: true, defaultValue: 'Note.txt' });
+        if (n) { state.fs['Desktop'].push({ id: 'f_' + Date.now(), name: n.endsWith('.txt') ? n : n + '.txt', type: 'txt', content: '' }); saveState(); showToast('File Created', n); }
+      }
+    }
+
+    /* ============================================================
+       7. TASK VIEW & VIRTUAL DESKTOPS
+       ============================================================ */
+    function toggleTaskView() {
+      const tv = document.getElementById('task-view'), h = tv.classList.contains('hidden');
+      closeFlyouts();
+      if (h) {
+        tv.classList.remove('hidden');
+        document.getElementById('tv-desk-lbl').textContent = state.desktops[state.activeDesk];
+        const wins = state.windows.filter(w => w.desk === state.activeDesk);
+        document.getElementById('task-view-grid').innerHTML = wins.length === 0 ? `<div style="color:#94a3b8">এই ডেস্কটপে কোনো অ্যাপ খোলা নেই।</div>` :
+          wins.map(w => `<div onclick="restoreWin('${w.id}');toggleTaskView()" class="mica" style="padding:10px;border-radius:10px;cursor:pointer"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-weight:600;font-size:11.5px">${w.title}</span><button class="win-ctrl close" onclick="event.stopPropagation();closeWin('${w.id}');toggleTaskView();toggleTaskView()">✕</button></div><div style="height:75px;border-radius:6px;background:rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)">Click to focus</div></div>`).join('');
+        document.getElementById('vdesk-strip').innerHTML = state.desktops.map((d, i) => `
+          <button onclick="switchDesktop(${i})" class="btn ${i === state.activeDesk ? 'btn-primary' : ''}" style="padding:8px 14px">${d}</button>
+        `).join('') + `<button onclick="addDesktop()" class="btn" style="padding:8px 14px">+ New desktop</button>`;
+      } else tv.classList.add('hidden');
+    }
+    function switchDesktop(i) {
+      state.activeDesk = i;
+      state.windows.forEach(w => { const el = document.getElementById(w.id); if (el) el.style.display = (w.desk === i && !w.minimized) ? 'flex' : 'none'; });
+      renderTaskbar(); toggleTaskView();
+    }
+    function addDesktop() { state.desktops.push('Desktop ' + (state.desktops.length + 1)); switchDesktop(state.desktops.length - 1); }
+
+    /* ============================================================
+       8. WINDOW MANAGER + SNAP LAYOUTS
+       ============================================================ */
+    function openApp(appId, payload = {}) {
+      if (appId === 'userfolder') { openApp('explorer', { path: 'Documents', title: 'Imran — User Folder' }); return; }
+      if (appId === 'network') { openApp('explorer', { path: 'Local Disk (C:)', title: 'Network' }); return; }
+      if (!isAvailable(appId)) { showToast('Not Installed', `${APPS[appId].name} Play Store থেকে ইনস্টল করুন!`); openApp('store'); return; }
+
+      const app = APPS[appId], id = 'win_' + Date.now() + '_' + Math.floor(Math.random() * 99);
+      const off = (state.windows.length % 5) * 20;
+      const defaultMax = ['excel', 'word', 'ppt', 'store', 'settings', 'vscode'].includes(appId);
+      const w = {
+        id, appId, desk: state.activeDesk, title: payload.title || app.name,
+        x: Math.min(60 + off, Math.max(0, stageW - 600)), y: Math.min(30 + off, Math.max(0, stageH - 440)),
+        w: appId === 'calc' ? 310 : appId === 'run' ? 380 : 700,
+        h: appId === 'calc' ? 430 : appId === 'run' ? 190 : 440,
+        maximized: defaultMax, minimized: false, z: ++state.topZ, payload
+      };
+      state.windows.push(w); state.activeWinId = id;
+      buildWin(w); renderTaskbar(); setHint(app.hint);
+    }
+
+    function buildWin(w) {
+      const el = document.createElement('div');
+      el.id = w.id; el.className = 'os-win' + (w.maximized ? ' maximized' : '');
+      el.style.zIndex = w.z; applyWinRect(el, w);
+      el.onmousedown = () => focusWin(w.id); el.ontouchstart = () => focusWin(w.id);
+      el.innerHTML = `
+        <div class="win-bar">
+          <div class="win-title"><div style="width:16px;height:16px;flex-shrink:0">${APPS[w.appId].svg}</div><span>${w.title}</span></div>
+          <div class="win-controls">
+            <button class="win-ctrl" onclick="minimizeWin('${w.id}')" title="Minimize">─</button>
+            <button class="win-ctrl" onclick="toggleSnapMenu('${w.id}',event)" title="Snap Layouts">⊞</button>
+            <button class="win-ctrl" onclick="toggleMaxWin('${w.id}')" title="Maximize / Restore">☐</button>
+            <button class="win-ctrl close" onclick="closeWin('${w.id}')" title="Close">✕</button>
+            <div id="${w.id}-snap" class="snap-popup mica hidden">
+              <div class="snap-box" style="grid-template-columns:1fr 1fr"><div class="snap-zone" onclick="snapWin('${w.id}',0,0,0.5,1)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.5,0,0.5,1)"></div></div>
+              <div class="snap-box" style="grid-template-columns:2fr 1fr"><div class="snap-zone" onclick="snapWin('${w.id}',0,0,0.65,1)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.65,0,0.35,1)"></div></div>
+              <div class="snap-box" style="grid-template-columns:1fr 1fr 1fr"><div class="snap-zone" onclick="snapWin('${w.id}',0,0,0.33,1)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.33,0,0.34,1)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.67,0,0.33,1)"></div></div>
+              <div class="snap-box" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><div class="snap-zone" onclick="snapWin('${w.id}',0,0,0.5,0.5)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.5,0,0.5,0.5)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0,0.5,0.5,0.5)"></div><div class="snap-zone" onclick="snapWin('${w.id}',0.5,0.5,0.5,0.5)"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="${w.id}-body" class="win-body"></div>
+        <div class="win-resizer" title="Resize"></div>
+      `;
+      document.getElementById('windows-layer').appendChild(el);
+      attachDragResize(el, w); mountApp(w);
+    }
+
+    function toggleSnapMenu(id, e) { e.stopPropagation(); document.getElementById(id + '-snap').classList.toggle('hidden'); }
+    function snapWin(id, rx, ry, rw, rh) {
+      const w = state.windows.find(x => x.id === id); if (!w) return;
+      document.getElementById(id + '-snap').classList.add('hidden');
+      const dh = stageH - 44;
+      w.maximized = false; w.x = Math.round(stageW * rx); w.y = Math.round(dh * ry);
+      w.w = Math.round(stageW * rw); w.h = Math.round(dh * rh);
+      applyWinRect(document.getElementById(id), w);
+    }
+
+    function applyWinRect(el, w) {
+      if (w.maximized) { el.classList.add('maximized'); el.style.left = '0'; el.style.top = '0'; el.style.width = '100%'; el.style.height = '100%'; }
+      else { el.classList.remove('maximized'); el.style.left = Math.max(0, Math.min(w.x, stageW - 90)) + 'px'; el.style.top = Math.max(0, Math.min(w.y, stageH - 80)) + 'px'; el.style.width = Math.min(w.w, stageW) + 'px'; el.style.height = Math.min(w.h, stageH - 44) + 'px'; }
+    }
+
+    function attachDragResize(el, w) {
+      const bar = el.querySelector('.win-bar'), rsz = el.querySelector('.win-resizer');
+      let mode = null, sx = 0, sy = 0, ox = 0, oy = 0, ow = 0, oh = 0;
+      const start = (m, cx, cy, target) => {
+        if (m === 'drag' && (target.closest('button') || w.maximized)) return;
+        if (m === 'resize' && w.maximized) return;
+        mode = m; const p = toStageCoords(cx, cy); sx = p.x; sy = p.y; ox = w.x; oy = w.y; ow = w.w; oh = w.h;
+      };
+      const move = (cx, cy) => {
+        if (!mode) return; const p = toStageCoords(cx, cy);
+        if (mode === 'drag') { w.x = Math.max(-w.w + 80, Math.min(stageW - 80, ox + (p.x - sx))); w.y = Math.max(0, Math.min(stageH - 80, oy + (p.y - sy))); el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; }
+        else { w.w = Math.max(260, Math.min(stageW - w.x, ow + (p.x - sx))); w.h = Math.max(180, Math.min(stageH - 44 - w.y, oh + (p.y - sy))); el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
+      };
+      const end = () => mode = null;
+      bar.addEventListener('mousedown', e => start('drag', e.clientX, e.clientY, e.target));
+      rsz.addEventListener('mousedown', e => { e.stopPropagation(); start('resize', e.clientX, e.clientY, e.target); });
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY)); window.addEventListener('mouseup', end);
+      bar.addEventListener('touchstart', e => start('drag', e.touches[0].clientX, e.touches[0].clientY, e.target), { passive: true });
+      rsz.addEventListener('touchstart', e => start('resize', e.touches[0].clientX, e.touches[0].clientY, e.target), { passive: true });
+      window.addEventListener('touchmove', e => { if (mode) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('touchend', end);
+    }
+
+    function focusWin(id) { const w = state.windows.find(x => x.id === id); if (!w) return; w.z = ++state.topZ; state.activeWinId = id; document.getElementById(id).style.zIndex = w.z; setHint(APPS[w.appId].hint); renderTaskbar(); }
+    function minimizeWin(id) { const w = state.windows.find(x => x.id === id); if (!w) return; w.minimized = true; document.getElementById(id).style.display = 'none'; renderTaskbar(); }
+    function restoreWin(id) { const w = state.windows.find(x => x.id === id); if (!w) return; w.minimized = false; document.getElementById(id).style.display = 'flex'; focusWin(id); }
+    function toggleMaxWin(id) { const w = state.windows.find(x => x.id === id); if (!w) return; w.maximized = !w.maximized; applyWinRect(document.getElementById(id), w); }
+    function closeWin(id) {
+      const i = state.windows.findIndex(x => x.id === id); if (i === -1) return;
+      if (state.windows[i].cleanup) state.windows[i].cleanup();
+      state.windows.splice(i, 1); document.getElementById(id)?.remove();
+      state.activeWinId = state.windows.length ? state.windows[state.windows.length - 1].id : null;
+      renderTaskbar();
+    }
+    function minimizeAll() {
+      const wins = state.windows.filter(w => w.desk === state.activeDesk), any = wins.some(w => !w.minimized);
+      wins.forEach(w => { w.minimized = any; document.getElementById(w.id).style.display = any ? 'none' : 'flex'; });
+      renderTaskbar();
+    }
+
+    function mountApp(w) {
+      ({
+        explorer: mountExplorer, recycle: mountRecycle, settings: mountSettings, control: mountControlPanel,
+        store: mountStore, excel: mountExcel, word: mountWord, ppt: mountPPT, cmd: mountCMD,
+        taskmgr: mountTaskMgr, notepad: mountNotepad, calc: mountCalc, paint: mountPaint,
+        browser: mountBrowser, security: mountSecurity, run: mountRun, vscode: mountVSCode,
+        clock: mountClock, photos: mountPhotos, snip: mountSnip, media: mountMedia,
+        guide: win => renderGuide(win.id)
+      })[w.appId]?.(w);
+    }
+
+    /* ============================================================
+       9. ALL 11-CATEGORY WINDOWS 11 SETTINGS
+       ============================================================ */
+    function mountSettings(w) {
+      let tab = w.payload.tab || 'home';
+      completeTask('settings11', '৩. আপনি Windows 11 Settings ঘুরে দেখেছেন!');
+      const body = document.getElementById(`${w.id}-body`);
+      const nav = [
+        ['home', '🏠 Home'], ['system', '💻 System'], ['bluetooth', 'ᛒ Bluetooth & devices'],
+        ['network', '🌐 Network & internet'], ['personalization', '🎨 Personalization'], ['apps', '📦 Apps'],
+        ['accounts', '👤 Accounts'], ['time', '🕒 Time & language'], ['gaming', '🎮 Gaming'],
+        ['accessibility', '♿ Accessibility'], ['privacy', '🛡️ Privacy & security'], ['update', '🔄 Windows Update']
+      ];
+      const wps = [['wp-bloom', 'Bloom Blue'], ['wp-dark-bloom', 'Dark Bloom'], ['wp-glow', 'Glow'], ['wp-sunrise', 'Sunrise'], ['wp-flow', 'Mint Flow']];
+      const accents = ['#38bdf8', '#818cf8', '#f472b6', '#34d399', '#fb923c'];
+
+      const render = () => {
+        let p = '';
+        if (tab === 'home') {
+          p = `<h2 style="margin:0 0 10px">Home</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)"><b>Imran-PC (H₂O 11)</b><div style="color:var(--muted);font-size:11px;margin:4px 0">16 GB RAM • 64-bit OS</div><button data-go="system" class="btn">Rename / Display</button></div>
+              <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)"><b>Personalize your device</b><div style="color:var(--muted);font-size:11px;margin:4px 0">Wallpapers, Dark Mode &amp; Taskbar</div><button data-go="personalization" class="btn btn-primary">Personalize</button></div>
+              <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)"><b>Windows Update</b><div style="color:#4ade80;font-size:11px;margin:4px 0">You're up to date ✓</div><button data-go="update" class="btn">Check updates</button></div>
+              <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)"><b>Cloud Storage (OneDrive)</b><div style="color:var(--muted);font-size:11px;margin:4px 0">1.2 GB of 5 GB used</div><button class="btn" onclick="showToast('OneDrive','মাইক্রোসফটের ক্লাউড স্টোরেজ ব্যাকআপ অপশন।')">Manage</button></div>
+            </div>`;
+        } else if (tab === 'system') {
+          p = `<h2 style="margin:0 0 10px">System</h2>
+            <div style="padding:12px;border-radius:10px;background:var(--card-bg);margin-bottom:8px">
+              <div style="font-weight:600;margin-bottom:6px">🖥️ Display Scale &amp; Orientation</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+                ${[[500, '120% (বড়)'], [580, '100% (স্ট্যান্ডার্ড)'], [680, '85% (ছোট)']].map(([h, l]) => `<button data-sc="${h}" class="btn ${state.settings.baseH === h ? 'btn-primary' : ''}">${l}</button>`).join('')}
+                <button onclick="cycleRotation()" class="btn">🔄 Orientation: ${state.settings.rotPref}</button>
+                <button onclick="toggleFullscreen()" class="btn btn-primary">⛶ Fullscreen</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${[['🔊 Sound', 'স্পিকার, মাইক্রোফোন ও ভলিউম মিক্সার।'], ['🔔 Notifications', 'কোন অ্যাপ নোটিফিকেশন দেখাবে তা ঠিক করা।'], ['🔋 Power & battery', 'ব্যাটারি সেভার ও স্লিপ টাইমার।'], ['💾 Storage (C: 62 GB free / 128 GB)', 'টেম্পোরারি ফাইল ক্লিন ও স্টোরেজ দেখা।'], ['🪟 Multitasking', 'Snap Windows ও Virtual Desktop সেটিংস।'], ['ℹ️ About PC', 'H₂O OS 11 Pro • 16 GB RAM • Imran-PC']].map(([t, d]) => `<button class="ctx-item" style="background:var(--card-bg);padding:9px 12px" onclick="showToast('${t}','${d}')"><span><b>${t}</b><br><small style="color:var(--muted)">${d}</small></span><span>▸</span></button>`).join('')}
+            </div>`;
+        } else if (tab === 'personalization') {
+          p = `<h2 style="margin:0 0 10px">Personalization</h2>
+            <div style="font-weight:600;margin-bottom:6px">Wallpapers</div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px">
+              ${wps.map(([id, n]) => `<button data-wp="${id}" class="${id}" style="height:50px;border-radius:7px;border:2px solid ${state.settings.wallpaper === id ? 'var(--accent)' : 'transparent'};color:#fff;font-size:10px;font-weight:600;cursor:pointer">${n}</button>`).join('')}
+            </div>
+            <div style="font-weight:600;margin-bottom:6px">Colors &amp; Accent</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+              <button onclick="toggleTheme()" class="btn btn-primary">Mode: ${state.settings.theme}</button>
+              ${accents.map(c => `<button data-ac="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:${c};cursor:pointer"></button>`).join('')}
+            </div>
+            <div style="font-weight:600;margin-bottom:6px">Taskbar Items</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button id="${w.id}-al" class="btn">Alignment: ${state.settings.tbAlign}</button>
+              <button onclick="toggleSetting('showSearch')" class="btn">Search: ${state.settings.showSearch ? 'On' : 'Off'}</button>
+              <button onclick="toggleSetting('showWidgets')" class="btn">Widgets: ${state.settings.showWidgets ? 'On' : 'Off'}</button>
+              <button onclick="toggleSetting('showTV')" class="btn">Task View: ${state.settings.showTV ? 'On' : 'Off'}</button>
+              <button onclick="toggleSetting('showCopilot')" class="btn">Copilot: ${state.settings.showCopilot ? 'On' : 'Off'}</button>
+            </div>`;
+        } else if (tab === 'apps') {
+          p = `<h2 style="margin:0 0 10px">Installed Apps</h2>
+            ${state.installed.length === 0 ? `<p style="color:var(--muted)">Play Store থেকে অ্যাপ ইনস্টল করুন।</p>` : state.installed.map(id => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--card-bg);margin-bottom:5px"><span><b>${APPS[id].name}</b> <small style="color:var(--muted)">(${APPS[id].size})</small></span><button data-un="${id}" class="btn btn-danger">Uninstall</button></div>`).join('')}`;
+        } else if (tab === 'update') {
+          p = `<h2 style="margin:0 0 10px">Windows Update</h2>
+            <div style="padding:14px;border-radius:10px;background:var(--card-bg);display:flex;justify-content:space-between;align-items:center">
+              <div><div id="${w.id}-ust" style="font-weight:700;font-size:14px;color:#4ade80">✓ You're up to date</div><div style="font-size:11px;color:var(--muted)">H₂O OS 11 Version 24H2 • Last checked: Today</div></div>
+              <button id="${w.id}-uchk" class="btn btn-primary">Check for updates</button>
+            </div>`;
+        } else {
+          const info = {
+            bluetooth: 'ব্লুটুথ হেডফোন, মাউস, কিবোর্ড, প্রিন্টার ও স্ক্যানার যুক্ত করার জায়গা।',
+            network: 'Wi-Fi, Ethernet, VPN, Mobile Hotspot ও Proxy সেটিংস।',
+            accounts: 'Imran Hossain (Administrator) • Sign-in options (PIN, Password, Fingerprint)।',
+            time: 'সময়, তারিখ, টাইম জোন (Dhaka +06:00) ও কীবোর্ডের ভাষা (English / বাংলা)।',
+            gaming: 'Xbox Game Bar ও Game Mode (গেম খেলার সময় পিসি ফাস্ট রাখার জন্য)।',
+            accessibility: 'Text size, Magnifier, High contrast, Narrator ও Captions।',
+            privacy: 'Windows Security অ্যান্টিভাইরাস, লোকেশন, ক্যামেরা ও মাইক্রোফোন পারমিশন।'
+          };
+          const lbl = nav.find(x => x[0] === tab)[1];
+          p = `<h2 style="margin:0 0 10px">${lbl}</h2>
+            <div style="padding:12px;border-radius:10px;background:rgba(14,165,233,0.14);border:1px solid var(--border);margin-bottom:10px"><b>বাংলায় ধারণা:</b> ${info[tab]}</div>
+            <button class="btn" onclick="showToast('${lbl}','আসল Windows 11-এ এই অপশনটি কনফিগার করা যায়।')">Configure Options</button>`;
+        }
+
+        body.innerHTML = `
+          <div style="display:flex;flex:1;overflow:hidden">
+            <div style="width:165px;border-right:1px solid var(--border);padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:2px">
+              <div style="padding:6px 8px;margin-bottom:6px;font-weight:600;font-size:12px">Imran Hossain<div style="font-size:10px;color:var(--muted);font-weight:400">imran@h2o.os</div></div>
+              ${nav.map(([id, l]) => `<button data-nt="${id}" class="btn ${tab === id ? 'btn-primary' : ''}" style="justify-content:flex-start;padding:6px 8px">${l}</button>`).join('')}
+            </div>
+            <div style="flex:1;padding:14px 18px;overflow-y:auto">${p}</div>
+          </div>
+        `;
+        body.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { tab = b.dataset.nt; render(); });
+        body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; render(); });
+        body.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { state.settings.baseH = +b.dataset.sc; applySettings(); updateStageViewport(); render(); });
+        body.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { state.settings.wallpaper = b.dataset.wp; applySettings(); render(); });
+        body.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { state.settings.accent = b.dataset.ac; applySettings(); render(); });
+        const al = body.querySelector(`#${w.id}-al`); if (al) al.onclick = () => { state.settings.tbAlign = state.settings.tbAlign === 'center' ? 'left' : 'center'; applySettings(); render(); };
+        body.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { state.installed = state.installed.filter(x => x !== b.dataset.un); saveState(); renderDesktop(); renderStartMenu(); renderTaskbar(); render(); });
+        const uc = body.querySelector(`#${w.id}-uchk`);
+        if (uc) uc.onclick = () => { const st = body.querySelector(`#${w.id}-ust`); st.textContent = '🔄 Checking for updates...'; st.style.color = 'var(--accent)'; setTimeout(() => { st.textContent = "✓ You're up to date"; st.style.color = '#4ade80'; }, 1400); };
+      };
+      render();
+    }
+
+    /* ============================================================
+       10. CLASSIC CONTROL PANEL, WINDOWS SECURITY & RUN DIALOG
+       ============================================================ */
+    function mountControlPanel(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const cats = [
+        ['🛡️ System and Security', 'Windows Defender Firewall, Backup and Restore, BitLocker'],
+        ['🌐 Network and Internet', 'View network status and tasks, Internet Options'],
+        ['🔊 Hardware and Sound', 'Devices and Printers, Sound, Power Options'],
+        ['📦 Programs', 'Uninstall a program, Default Programs'],
+        ['👤 User Accounts', 'Change account type, Credential Manager'],
+        ['🎨 Appearance and Personalization', 'Taskbar and Navigation, Fonts'],
+        ['🕒 Clock and Region', 'Change date, time, or number formats'],
+        ['♿ Ease of Access', 'Let Windows suggest settings, Optimize visual display']
+      ];
+      body.innerHTML = `
+        <div class="ribbon-bar" style="justify-content:space-between"><b>Adjust your computer's settings</b><span style="font-size:11px;color:var(--muted)">View by: Category ▾</span></div>
+        <div style="padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow-y:auto">
+          ${cats.map(([t, d]) => `<button class="ctx-item" style="background:var(--card-bg);padding:10px;align-items:flex-start;flex-direction:column" onclick="showToast('${t}','আসল Control Panel-এ এখানে ${d} সেটিংস থাকে।')"><b style="color:var(--accent)">${t}</b><span style="font-size:11px;color:var(--muted);margin-top:3px">${d}</span></button>`).join('')}
+        </div>
+      `;
+    }
+
+    function mountSecurity(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `
+        <div style="padding:16px;overflow-y:auto">
+          <h3 style="margin:0 0 10px">🛡️ Windows Security — Virus &amp; threat protection</h3>
+          <div style="padding:14px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border);margin-bottom:12px">
+            <div id="${w.id}-st" style="font-weight:700;color:#4ade80;margin-bottom:6px">✓ No current threats.</div>
+            <button id="${w.id}-sc" class="btn btn-primary">🔍 Quick scan</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="padding:10px;border-radius:8px;background:var(--card-bg)"><b>🔥 Firewall &amp; network</b><div style="font-size:11px;color:#4ade80">Active ✓</div></div>
+            <div style="padding:10px;border-radius:8px;background:var(--card-bg)"><b>💚 Device performance</b><div style="font-size:11px;color:#4ade80">No issues ✓</div></div>
+          </div>
+        </div>
+      `;
+      body.querySelector(`#${w.id}-sc`).onclick = () => {
+        const st = body.querySelector(`#${w.id}-st`); st.style.color = 'var(--accent)'; st.textContent = '🔄 Scanning system files... (1,420 files checked)';
+        setTimeout(() => { st.style.color = '#4ade80'; st.textContent = '✓ Quick scan complete: 0 threats found.'; }, 1500);
+      };
+    }
+
+    function mountRun(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `
+        <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:11.5px">Type the name of a program (cmd, notepad, calc, control, winver, excel, word, ms-settings:):</div>
+          <input id="${w.id}-in" placeholder="e.g. cmd" style="padding:6px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--card-bg);color:var(--text);outline:none" />
+          <div style="display:flex;justify-content:flex-end;gap:6px"><button id="${w.id}-go" class="btn btn-primary">OK</button><button class="btn" onclick="closeWin('${w.id}')">Cancel</button></div>
+        </div>
+      `;
+      const inp = body.querySelector(`#${w.id}-in`); setTimeout(() => inp.focus(), 40);
+      const go = () => {
+        const v = inp.value.trim().toLowerCase();
+        const map = { cmd: 'cmd', notepad: 'notepad', calc: 'calc', control: 'control', 'ms-settings:': 'settings', excel: 'excel', word: 'word', paint: 'paint', taskmgr: 'taskmgr' };
+        if (v === 'winver') showToast('About Windows', 'H₂O OS 11 Version 24H2 (OS Build 26100)');
+        else if (map[v]) openApp(map[v]);
+        else showToast('Run', `'${v}' পাওয়া যায়নি। cmd, notepad, calc, control বা excel লিখুন।`);
+        closeWin(w.id);
+      };
+      body.querySelector(`#${w.id}-go`).onclick = go;
+      inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    }
+
+    /* ============================================================
+       11. FILE EXPLORER, RECYCLE BIN, PLAY STORE, OFFICE & CORE APPS
+       ============================================================ */
+    function mountExplorer(w) {
+      let path = w.payload.path || 'Documents';
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        const items = state.fs[path] || [];
+        body.innerHTML = `
+          <div class="ribbon-bar">
+            <button id="${w.id}-nf" class="btn btn-primary">+ New Folder</button>
+            <button id="${w.id}-nt" class="btn">+ Text File</button>
+            <div style="flex:1;padding:4px 8px;border-radius:6px;background:var(--card-bg);font-size:11px">This PC &gt; ${path}</div>
+          </div>
+          <div style="display:flex;flex:1;overflow:hidden">
+            <div style="width:142px;border-right:1px solid var(--border);padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:2px">
+              ${Object.keys(state.fs).map(p => `<button data-p="${p}" class="btn ${p === path ? 'btn-primary' : ''}" style="justify-content:flex-start">${p.includes('Disk') || p.includes('USB') ? '💽' : '📁'} ${p}</button>`).join('')}
+            </div>
+            <div style="flex:1;padding:10px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;align-content:start">
+              ${items.length === 0 ? `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:24px">ফোল্ডারটি খালি</div>` : items.map((it, i) => `
+                <div style="padding:8px;border-radius:8px;background:var(--card-bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px">
+                  <button data-op="${i}" style="border:none;background:none;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;flex:1;text-align:left;cursor:pointer">
+                    <span style="font-size:17px">${it.type === 'folder' ? '📁' : it.type === 'excel' ? '📗' : it.type === 'word' ? '📘' : '📄'}</span>
+                    <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.name}</span>
+                  </button>
+                  <button data-dl="${i}" class="btn btn-danger" style="padding:3px 6px">🗑️</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { path = b.dataset.p; render(); });
+        body.querySelector(`#${w.id}-nf`).onclick = async () => { const n = await showModal({ title: 'New Folder', desc: 'ফোল্ডারের নাম:', input: true, defaultValue: 'New Folder' }); if (n) { state.fs[path].push({ id: 'f_' + Date.now(), name: n, type: 'folder' }); saveState(); completeTask('newFolder', '৭. নতুন ফোল্ডার তৈরি করেছেন!'); render(); } };
+        body.querySelector(`#${w.id}-nt`).onclick = async () => { const n = await showModal({ title: 'New Text File', desc: 'ফাইলের নাম:', input: true, defaultValue: 'Note.txt' }); if (n) { state.fs[path].push({ id: 'f_' + Date.now(), name: n.endsWith('.txt') ? n : n + '.txt', type: 'txt', content: '' }); saveState(); render(); } };
+        body.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const it = items[+b.dataset.op]; if (it.type === 'excel') openApp('excel', { title: it.name, file: it }); else if (it.type === 'word') openApp('word', { title: it.name, file: it }); else if (it.type === 'txt') openApp('notepad', { title: it.name, file: it }); else showToast('Folder', `"${it.name}" ফোল্ডার খোলা হয়েছে।`); });
+        body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { const [rem] = items.splice(+b.dataset.dl, 1); state.bin.push({ ...rem, origin: path }); saveState(); showToast('Moved to Recycle Bin', rem.name); render(); });
+      };
+      render();
+    }
+
+    function mountRecycle(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const render = () => {
+        body.innerHTML = `<div class="ribbon-bar"><span>Deleted Items (${state.bin.length})</span><button id="${w.id}-emp" class="btn btn-danger" style="margin-left:auto">Empty Recycle Bin</button></div><div style="padding:10px;display:flex;flex-direction:column;gap:6px">${state.bin.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:24px">Recycle Bin খালি</div>` : state.bin.map((it, i) => `<div style="padding:8px;border-radius:8px;background:var(--card-bg);display:flex;justify-content:space-between;align-items:center"><span>${it.name}</span><button data-r="${i}" class="btn btn-primary">Restore</button></div>`).join('')}</div>`;
+        body.querySelector(`#${w.id}-emp`).onclick = () => { state.bin = []; saveState(); render(); };
+        body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const [it] = state.bin.splice(+b.dataset.r, 1); (state.fs[it.origin] || state.fs['Documents']).push(it); saveState(); render(); });
+      };
+      render();
+    }
+
+    function mountStore(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const ids = ['excel', 'word', 'ppt', 'vscode', 'clock', 'photos', 'snip', 'media'];
+      const install = (id, card) => {
+        const act = card.querySelector('.sa'); let p = 0;
+        act.innerHTML = `<div style="width:100%"><div style="height:6px;background:var(--hover-bg);border-radius:99px;overflow:hidden"><div class="b" style="height:100%;width:0%;background:var(--accent)"></div></div></div>`;
+        const iv = setInterval(() => {
+          p = Math.min(100, p + 25); act.querySelector('.b').style.width = p + '%';
+          if (p >= 100) { clearInterval(iv); if (!state.installed.includes(id)) state.installed.push(id); saveState(); renderDesktop(); renderStartMenu(); renderTaskbar(); completeTask('installApp', '৪. Play Store থেকে অ্যাপ ইনস্টল করেছেন!'); showToast('✅ Installed', APPS[id].name); render(); }
+        }, 120);
+      };
+      const render = () => {
+        body.innerHTML = `
+          <div style="padding:12px 16px;background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(37,99,235,0.16));border-bottom:1px solid var(--border)"><b>🛍️ H₂O Play Store</b> — Microsoft Office ও Windows 11 অ্যাপ ইনস্টল করুন</div>
+          <div style="padding:12px 16px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">
+            ${ids.map(id => { const a = APPS[id], inst = state.installed.includes(id); return `<div data-c="${id}" style="padding:10px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:8px;align-items:center"><div style="width:36px;height:36px">${a.svg}</div><div><b>${a.name}</b><div style="font-size:10px;color:var(--muted)">${a.cat} • ${a.size}</div></div></div><div style="font-size:11px;color:var(--muted);flex:1">${a.desc}</div><div class="sa" style="display:flex;gap:6px">${inst ? `<button data-o="${id}" class="btn btn-primary" style="flex:1">Open</button><button data-u="${id}" class="btn btn-danger">Uninstall</button>` : `<button data-i="${id}" class="btn btn-primary" style="flex:1">⬇️ Install</button>`}</div></div>`; }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => install(b.dataset.i, b.closest('[data-c]')));
+        body.querySelectorAll('[data-o]').forEach(b => b.onclick = () => openApp(b.dataset.o));
+        body.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { state.installed = state.installed.filter(x => x !== b.dataset.u); saveState(); renderDesktop(); renderStartMenu(); renderTaskbar(); render(); });
+      };
+      render();
+    }
+
+    /* --- EXCEL --- */
+    function mountExcel(w) {
+      const body = document.getElementById(`${w.id}-body`), COLS = ['A','B','C','D','E','F','G','H','I','J'];
+      let rows = 18, tab = 'Home', sel = { r: 1, c: 0 }, cells = {};
+      if (w.payload.file && w.payload.file.content) { try { cells = JSON.parse(w.payload.file.content); } catch (e) {} }
+      const key = (r, c) => COLS[c] + r, getC = k => cells[k] || { raw: '' }, setC = (k, p) => { cells[k] = Object.assign({ raw: '' }, cells[k], p); };
+      function ev(k, vis = new Set()) {
+        if (vis.has(k)) return '#CYCLE!'; vis.add(k);
+        const raw = (getC(k).raw ?? '').toString().trim(); if (!raw.startsWith('=')) return raw;
+        try {
+          let ex = raw.slice(1).trim();
+          const rn = (a, b) => { const m1 = a.match(/^([A-J])(\d+)$/i), m2 = b.match(/^([A-J])(\d+)$/i); if (!m1 || !m2) return []; const c1 = COLS.indexOf(m1[1].toUpperCase()), r1 = +m1[2], c2 = COLS.indexOf(m2[1].toUpperCase()), r2 = +m2[2], ns = []; for (let r = Math.min(r1,r2); r <= Math.max(r1,r2); r++) for (let c = Math.min(c1,c2); c <= Math.max(c1,c2); c++) { const v = parseFloat(ev(COLS[c]+r, new Set(vis))); if (!isNaN(v)) ns.push(v); } return ns; };
+          ex = ex.replace(/\b(SUM|AVERAGE|MAX|MIN|COUNT)\(([A-J]\d+):([A-J]\d+)\)/gi, (_, fn, a, b) => { const ns = rn(a, b), F = fn.toUpperCase(); if (F === 'SUM') return ns.reduce((s,x)=>s+x,0); if (F === 'AVERAGE') return ns.length ? ns.reduce((s,x)=>s+x,0)/ns.length : 0; if (F === 'MAX') return ns.length ? Math.max(...ns) : 0; if (F === 'MIN') return ns.length ? Math.min(...ns) : 0; return ns.length; });
+          ex = ex.replace(/\b([A-J]\d+)\b/gi, (_, ref) => { const v = parseFloat(ev(ref.toUpperCase(), new Set(vis))); return isNaN(v) ? 0 : v; });
+          const out = Function('"use strict";return (' + ex + ')')(); return typeof out === 'number' ? Number(out.toFixed(2)) : out;
+        } catch { return '#ERR!'; }
+      }
+      const render = () => {
+        const ck = key(sel.r, sel.c), cur = getC(ck);
+        body.innerHTML = `
+          <div class="ribbon-tabs" style="background:var(--excel)">${['File','Home','Insert','Page Layout','Formulas','Data','Review','View'].map(t => `<button data-t="${t}" class="ribbon-tab ${tab===t?'active':''}">${t}</button>`).join('')}</div>
+          <div class="ribbon-bar">
+            <button id="${w.id}-b" class="btn ${cur.bold?'btn-primary':''}"><b>B</b></button>
+            <button id="${w.id}-sum" class="btn btn-primary">Σ =SUM</button>
+            <button id="${w.id}-tpl" class="btn">🛒 দোকানের হিসাব</button>
+            <button id="${w.id}-csv" class="btn" style="margin-left:auto">⬇️ .csv</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border)"><b style="min-width:34px;text-align:center">${ck}</b><span style="color:var(--excel);font-weight:700">fx</span><input id="${w.id}-fx" value="${String(cur.raw||'').replace(/"/g,'&quot;')}" placeholder="মান বা ফর্মুলা (যেমন =SUM(B2:B4))" style="flex:1;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);outline:none" /></div>
+          <div class="excel-grid-wrap"><table class="excel-table"><thead><tr><th></th>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${Array.from({length:rows},(_,ri)=>{const r=ri+1;return `<tr><th>${r}</th>${COLS.map((_,ci)=>{const k=key(r,ci),c=getC(k);return `<td data-r="${r}" data-c="${ci}" class="excel-cell ${sel.r===r&&sel.c===ci?'selected':''}" style="font-weight:${c.bold?700:400};background:${c.bg||'#fff'}">${ev(k)}</td>`;}).join('')}</tr>`;}).join('')}</tbody></table></div>
+        `;
+        const fx = body.querySelector(`#${w.id}-fx`);
+        fx.onchange = () => { setC(ck, { raw: fx.value }); if (fx.value.startsWith('=')) completeTask('excelFormula', '৫. Excel-এ ফর্মুলা ব্যবহার করেছেন!'); render(); };
+        body.querySelectorAll('.excel-cell').forEach(td => td.onclick = () => { sel = { r: +td.dataset.r, c: +td.dataset.c }; render(); body.querySelector(`#${w.id}-fx`).focus(); });
+        body.querySelector(`#${w.id}-b`).onclick = () => { setC(ck, { bold: !cur.bold }); render(); };
+        body.querySelector(`#${w.id}-sum`).onclick = () => { setC(ck, { raw: `=SUM(${COLS[sel.c]}2:${COLS[sel.c]}${Math.max(2,sel.r-1)})` }); completeTask('excelFormula', '৫. Excel-এ ফর্মুলা ব্যবহার করেছেন!'); render(); };
+        body.querySelector(`#${w.id}-tpl`).onclick = () => { cells = JSON.parse(DEFAULT_FS['Documents'][0].content); completeTask('excelFormula', '৫. Excel-এ ফর্মুলা ব্যবহার করেছেন!'); render(); };
+        body.querySelector(`#${w.id}-csv`).onclick = () => { let out=''; for(let r=1;r<=rows;r++) out+=COLS.map((_,c)=>`"${ev(key(r,c))}"`).join(',')+'\n'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'text/csv'})); a.download='H2O_Excel.csv'; a.click(); };
+      };
+      render();
+    }
+
+    /* --- WORD --- */
+    function mountWord(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      const initHtml = (w.payload.file && w.payload.file.content) || `<h2>Microsoft Word — H₂O 11</h2><p>এখানে পিসির মতো চিঠি, সিভি ও ডকুমেন্ট লিখুন।</p>`;
+      body.innerHTML = `
+        <div class="ribbon-tabs" style="background:var(--word)">${['File','Home','Insert','Design','Layout','References','Review','View'].map((t,i)=>`<button class="ribbon-tab ${i===1?'active':''}">${t}</button>`).join('')}</div>
+        <div class="ribbon-bar">
+          <button data-c="bold" class="btn"><b>B</b></button><button data-c="italic" class="btn"><i>I</i></button><button data-c="underline" class="btn"><u>U</u></button>
+          <button data-c="justifyLeft" class="btn">⫷</button><button data-c="justifyCenter" class="btn">☰</button><button data-c="insertUnorderedList" class="btn">• List</button>
+          <button id="${w.id}-cv" class="btn btn-primary">👤 CV টেমপ্লেট</button>
+          <button id="${w.id}-dc" class="btn" style="margin-left:auto">⬇️ .doc</button>
+        </div>
+        <div class="word-workspace"><div id="${w.id}-pg" class="word-page" contenteditable="true">${initHtml}</div></div>
+      `;
+      const pg = body.querySelector(`#${w.id}-pg`);
+      pg.oninput = () => completeTask('wordDoc', '৬. MS Word-এ ডকুমেন্ট লিখেছেন!');
+      body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { pg.focus(); document.execCommand(b.dataset.c, false, null); });
+      body.querySelector(`#${w.id}-cv`).onclick = () => { pg.innerHTML = DEFAULT_FS['Documents'][1].content; completeTask('wordDoc', '৬. MS Word-এ ডকুমেন্ট লিখেছেন!'); };
+      body.querySelector(`#${w.id}-dc`).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<html><meta charset="utf-8"><body>${pg.innerHTML}</body></html>`], { type: 'application/msword' })); a.download = 'H2O_Word.doc'; a.click(); };
+    }
+
+    /* --- POWERPOINT --- */
+    let activeSS = { slides: [], idx: 0 };
+    function stepSlideshow(d) { activeSS.idx = Math.max(0, Math.min(activeSS.slides.length - 1, activeSS.idx + d)); renderSS(); }
+    function renderSS() { const s = activeSS.slides[activeSS.idx], c = document.getElementById('slideshow-canvas'); c.style.background = s.bg; c.style.color = '#fff'; c.innerHTML = `<h1 style="font-size:34px;margin:0 0 10px">${s.title}</h1><div style="font-size:16px;white-space:pre-wrap">${s.body}</div>`; document.getElementById('slideshow-counter').textContent = `${activeSS.idx + 1} / ${activeSS.slides.length}`; }
+    function exitSlideshow() { document.getElementById('slideshow-screen').classList.add('hidden'); }
+    function mountPPT(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let slides = [{ title: 'H₂O OS 11 Presentation', body: '• Windows 11 Simulator\n• Fullscreen Slideshow', bg: 'linear-gradient(135deg,#0f172a,#1e3a8a)' }], cur = 0;
+      const render = () => {
+        const s = slides[cur];
+        body.innerHTML = `
+          <div class="ribbon-bar" style="background:var(--ppt);color:#fff"><button id="${w.id}-a" class="btn" style="background:rgba(255,255,255,0.2);color:#fff">+ Slide</button><button id="${w.id}-p" class="btn btn-primary" style="margin-left:auto">▶ Present</button></div>
+          <div style="display:flex;flex:1;overflow:hidden"><div style="width:120px;border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:6px">${slides.map((sl,i)=>`<button data-i="${i}" style="aspect-ratio:16/9;border-radius:5px;border:2px solid ${i===cur?'var(--ppt)':'var(--border)'};background:${sl.bg};color:#fff;font-size:9px;padding:4px;cursor:pointer">${i+1}. ${sl.title}</button>`).join('')}</div><div style="flex:1;padding:14px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.25)"><div style="width:100%;max-width:540px;aspect-ratio:16/9;border-radius:10px;padding:20px;background:${s.bg};color:#fff;display:flex;flex-direction:column;gap:8px"><input id="${w.id}-t" value="${s.title}" style="background:none;border:none;color:#fff;font-size:20px;font-weight:700;outline:none" /><textarea id="${w.id}-b" style="flex:1;background:none;border:none;color:#fff;outline:none;resize:none">${s.body}</textarea></div></div></div>
+        `;
+        body.querySelector(`#${w.id}-t`).oninput = e => slides[cur].title = e.target.value;
+        body.querySelector(`#${w.id}-b`).oninput = e => slides[cur].body = e.target.value;
+        body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { cur = +b.dataset.i; render(); });
+        body.querySelector(`#${w.id}-a`).onclick = () => { slides.push({ title: 'Slide ' + (slides.length + 1), body: '• Point 1', bg: 'linear-gradient(135deg,#064e3b,#047857)' }); cur = slides.length - 1; render(); };
+        body.querySelector(`#${w.id}-p`).onclick = () => { activeSS = { slides, idx: cur }; document.getElementById('slideshow-screen').classList.remove('hidden'); renderSS(); };
+      };
+      render();
+    }
+
+    /* --- TERMINAL / CMD --- */
+    function mountCMD(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div id="${w.id}-t" style="flex:1;background:#0c0c0c;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:10px;overflow-y:auto"><div id="${w.id}-o" style="white-space:pre-wrap">Microsoft Windows [Version 11.0.26100 — H₂O OS]\nType 'help' for commands (dir, ver, whoami, ipconfig, systeminfo, ping, calc, notepad, cls).</div><div style="display:flex;gap:6px;margin-top:6px"><span style="color:#38bdf8">C:\\Users\\Imran&gt;</span><input id="${w.id}-i" style="flex:1;background:none;border:none;color:#fff;outline:none;font-family:inherit" /></div></div>`;
+      const out = body.querySelector(`#${w.id}-o`), inp = body.querySelector(`#${w.id}-i`), t = body.querySelector(`#${w.id}-t`);
+      t.onclick = () => inp.focus();
+      const pr = s => { const d = document.createElement('div'); d.textContent = s; out.appendChild(d); t.scrollTop = t.scrollHeight; };
+      inp.onkeydown = e => {
+        if (e.key !== 'Enter') return;
+        const raw = inp.value.trim(); inp.value = ''; pr('C:\\Users\\Imran> ' + raw);
+        const [c, ...a] = raw.split(' '), cmd = (c || '').toLowerCase();
+        if (cmd) completeTask('runCmd', '৮. Terminal (CMD)-এ কমান্ড চালিয়েছেন!');
+        if (cmd === 'help') pr('help, dir, ls, cls, ver, whoami, ipconfig, systeminfo, date, time, mkdir, echo, ping, color, calc, notepad, exit');
+        else if (cmd === 'dir' || cmd === 'ls') pr(state.fs['Documents'].map(f => (f.type === 'folder' ? '<DIR> ' : '      ') + f.name).join('\n'));
+        else if (cmd === 'cls') out.innerHTML = '';
+        else if (cmd === 'ver') pr('H₂O OS 11 [Version 24H2]');
+        else if (cmd === 'whoami') pr('imran-pc\\imran');
+        else if (cmd === 'ipconfig') pr('IPv4 Address: 192.168.1.104\nDefault Gateway: 192.168.1.1');
+        else if (cmd === 'systeminfo') pr(`Host: IMRAN-PC\nOS: H₂O OS 11 Pro\nRAM: 16 GB\nMonitor: ${stageW}x${stageH}`);
+        else if (cmd === 'ping') pr('Reply from 8.8.8.8: bytes=32 time=18ms TTL=117');
+        else if (cmd === 'date') pr(new Date().toLocaleDateString());
+        else if (cmd === 'time') pr(new Date().toLocaleTimeString());
+        else if (cmd === 'echo') pr(a.join(' '));
+        else if (cmd === 'mkdir' && a[0]) { state.fs['Documents'].push({ id: 'f_' + Date.now(), name: a[0], type: 'folder' }); saveState(); pr('Created ' + a[0]); }
+        else if (cmd === 'color') t.style.color = t.style.color === 'rgb(52, 211, 153)' ? '#e2e8f0' : '#34d399';
+        else if (cmd === 'calc') openApp('calc');
+        else if (cmd === 'notepad') openApp('notepad');
+        else if (cmd === 'exit') closeWin(w.id);
+        else if (cmd) pr(`'${cmd}' is not recognized. Type 'help'.`);
+      };
+    }
+
+    /* --- TASK MANAGER --- */
+    function mountTaskMgr(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      let tab = 'proc', hist = Array(24).fill(24);
+      const render = () => {
+        const tabs = [['proc', '📊 Processes'], ['perf', '📈 Performance'], ['hist', '🕒 App history'], ['start', '🚀 Startup apps'], ['users', '👤 Users'], ['det', '📋 Details'], ['srv', '⚙️ Services']];
+        let pane = '';
+        if (tab === 'proc') {
+          pane = `<b>Running Apps (${state.windows.length})</b><div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">${state.windows.map(win => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;background:var(--card-bg)"><span>${win.title}</span><button data-end="${win.id}" class="btn btn-danger">End task</button></div>`).join('')}</div>`;
+        } else if (tab === 'perf') {
+          pane = `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>CPU Utilization</b><b id="${w.id}-cp" style="color:var(--accent)">${hist[hist.length - 1]}%</b></div><canvas id="${w.id}-cv" width="380" height="120" style="width:100%;height:120px;background:rgba(0,0,0,0.28);border-radius:8px"></canvas><div style="margin-top:10px;font-size:11px;color:var(--muted)">Memory: 5.4 / 16.0 GB (34%) • Disk 0 (SSD): 4% • Wi-Fi: 1.2 Mbps</div>`;
+        } else {
+          pane = `<div style="padding:12px;border-radius:8px;background:var(--card-bg)"><b>${tabs.find(x => x[0] === tab)[1]}</b><p style="color:var(--muted);font-size:11.5px">আসল Windows 11 Task Manager-এ এই ট্যাব থেকে সিস্টেম সার্ভিস ও স্টার্টআপ অ্যাপ নিয়ন্ত্রণ করা হয়।</p></div>`;
+        }
+        body.innerHTML = `<div style="display:flex;flex:1;overflow:hidden"><div style="width:135px;border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:3px">${tabs.map(([id, l]) => `<button data-t="${id}" class="btn ${tab === id ? 'btn-primary' : ''}" style="justify-content:flex-start">${l}</button>`).join('')}</div><div style="flex:1;padding:12px;overflow-y:auto">${pane}</div></div>`;
+        body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+        body.querySelectorAll('[data-end]').forEach(b => b.onclick = () => { closeWin(b.dataset.end); render(); });
+        draw();
+      };
+      const draw = () => { const cv = body.querySelector(`#${w.id}-cv`); if (!cv) return; const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((v, i) => { const x = (i / (hist.length - 1)) * cv.width, y = cv.height - (v / 100) * cv.height; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
+      const iv = setInterval(() => { hist.push(Math.max(8, Math.min(88, Math.round(hist[hist.length - 1] + (Math.random() * 14 - 7))))); hist.shift(); const cp = body.querySelector(`#${w.id}-cp`); if (cp) cp.textContent = hist[hist.length - 1] + '%'; draw(); }, 1000);
+      w.cleanup = () => clearInterval(iv); render();
+    }
+
+    /* --- NOTEPAD, CALC, PAINT, BROWSER, VSCODE, CLOCK, PHOTOS, SNIP, MEDIA --- */
+    function mountNotepad(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div class="ribbon-bar"><button id="${w.id}-sv" class="btn btn-primary">💾 Save</button><button id="${w.id}-dl" class="btn">⬇️ .txt</button></div><textarea id="${w.id}-ta" style="flex:1;padding:10px;background:transparent;color:var(--text);border:none;outline:none;resize:none;font-family:'JetBrains Mono',monospace">${w.payload.file ? w.payload.file.content : ''}</textarea>`;
+      const ta = body.querySelector(`#${w.id}-ta`);
+      body.querySelector(`#${w.id}-sv`).onclick = async () => { const n = await showModal({ title: 'Save File', desc: 'ফাইলের নাম:', input: true, defaultValue: 'Note.txt' }); if (n) { state.fs['Documents'].push({ id: 'f_' + Date.now(), name: n.endsWith('.txt') ? n : n + '.txt', type: 'txt', content: ta.value }); saveState(); showToast('Saved', n); } };
+      body.querySelector(`#${w.id}-dl`).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ta.value], { type: 'text/plain' })); a.download = 'Note.txt'; a.click(); };
+    }
+
+    function mountCalc(w) {
+      const body = document.getElementById(`${w.id}-body`); let ex = '';
+      const ks = ['C', '⌫', '%', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '='];
+      body.innerHTML = `<div style="padding:10px;display:flex;flex-direction:column;flex:1;gap:6px"><div id="${w.id}-d" style="height:48px;border-radius:8px;background:var(--card-bg);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;font-size:22px;font-weight:700">0</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1">${ks.map(k => `<button data-k="${k}" class="btn ${k === '=' ? 'btn-primary' : ''}" style="${k === '=' ? 'grid-column:span 2;' : ''}font-size:15px">${k}</button>`).join('')}</div></div>`;
+      const d = body.querySelector(`#${w.id}-d`);
+      body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'C') ex = ''; else if (k === '⌫') ex = ex.slice(0, -1); else if (k === '=') { try { ex = String(Function('"use strict";return (' + (ex || '0') + ')')()); } catch { ex = 'Error'; } } else ex = (ex === 'Error' ? '' : ex) + k; d.textContent = ex || '0'; });
+    }
+
+    function mountPaint(w) {
+      const body = document.getElementById(`${w.id}-body`); let col = '#0284c7', sz = 4, dr = false;
+      body.innerHTML = `<div class="ribbon-bar">${['#0284c7','#ef4444','#16a34a','#eab308','#0f172a'].map(c=>`<button data-c="${c}" style="width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:${c};cursor:pointer"></button>`).join('')}<button id="${w.id}-cl" class="btn btn-danger" style="margin-left:auto">Clear</button><button id="${w.id}-png" class="btn btn-primary">⬇️ PNG</button></div><div style="flex:1;background:#fff;position:relative;overflow:hidden"><canvas id="${w.id}-cv" style="width:100%;height:100%;touch-action:none;cursor:crosshair"></canvas></div>`;
+      const cv = body.querySelector(`#${w.id}-cv`), ctx = cv.getContext('2d');
+      setTimeout(() => { cv.width = cv.clientWidth || 600; cv.height = cv.clientHeight || 340; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }, 60);
+      const pos = e => { const pt = e.touches ? e.touches[0] : e, sp = toStageCoords(pt.clientX, pt.clientY), el = document.getElementById(w.id); return { x: (sp.x - (parseFloat(el.style.left) || 0)) * (cv.width / cv.clientWidth), y: (sp.y - (parseFloat(el.style.top) || 0) - cv.parentElement.offsetTop) * (cv.height / cv.clientHeight) }; };
+      const st = e => { dr = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const mv = e => { if (!dr) return; const p = pos(e); ctx.strokeStyle = col; ctx.lineWidth = sz; ctx.lineCap = 'round'; ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const en = () => dr = false;
+      cv.addEventListener('mousedown', st); cv.addEventListener('mousemove', mv); window.addEventListener('mouseup', en);
+      cv.addEventListener('touchstart', st, { passive: true }); cv.addEventListener('touchmove', mv, { passive: true }); window.addEventListener('touchend', en);
+      body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => col = b.dataset.c);
+      body.querySelector(`#${w.id}-cl`).onclick = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); };
+      body.querySelector(`#${w.id}-png`).onclick = () => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'H2O_Paint.png'; a.click(); };
+    }
+
+    function mountBrowser(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div class="ribbon-bar"><button class="btn">🏠</button><div style="flex:1;padding:4px 10px;border-radius:99px;background:var(--card-bg);font-family:monospace;font-size:11px;color:var(--accent)">https://h2o.os/start</div></div><div style="padding:20px;text-align:center"><h2 style="color:var(--accent)">Microsoft Edge — H₂O Edition</h2><p style="color:var(--muted)">অফলাইন লার্নিং ব্রাউজার। পিসির দরকারি ওয়েবসাইট ও শর্টকাট প্র্যাকটিস করুন।</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn btn-primary" onclick="openApp('guide')">📘 বাংলা গাইড</button><button class="btn" onclick="openApp('store')">🛍️ Play Store</button></div></div>`;
+    }
+
+    function mountVSCode(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div style="display:flex;flex:1;overflow:hidden"><textarea id="${w.id}-e" style="flex:1;background:#1e1e1e;color:#d4d4d4;font-family:monospace;padding:10px;border:none;outline:none">&lt;h1 style="color:#0284c7;font-family:sans-serif"&gt;Hello H₂O OS 11! 💧&lt;/h1&gt;</textarea><iframe id="${w.id}-p" style="flex:1;background:#fff;border:none"></iframe></div>`;
+      const ed = body.querySelector(`#${w.id}-e`), pr = body.querySelector(`#${w.id}-p`);
+      const run = () => pr.srcdoc = ed.value; ed.oninput = run; run();
+    }
+
+    function mountClock(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div style="padding:24px;text-align:center"><div style="color:var(--muted)">Bangladesh Standard Time</div><div id="${w.id}-c" style="font-size:36px;font-weight:700;color:var(--accent);margin:10px 0">--:--:--</div></div>`;
+      const iv = setInterval(() => { const c = body.querySelector(`#${w.id}-c`); if (c) c.textContent = new Date().toLocaleTimeString(); }, 1000);
+      w.cleanup = () => clearInterval(iv);
+    }
+
+    function mountPhotos(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div style="padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${['wp-bloom','wp-dark-bloom','wp-glow','wp-sunrise','wp-flow'].map(wp=>`<div class="${wp}" style="height:100px;border-radius:10px;border:1px solid var(--border)"></div>`).join('')}</div>`;
+    }
+    function mountSnip(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div style="padding:20px;text-align:center"><h3>✂️ Snipping Tool</h3><p style="color:var(--muted)">আসল Windows 11-এ <b>Win + Shift + S</b> চেপে স্ক্রিনশট নেওয়া হয়।</p><button class="btn btn-primary" onclick="showToast('Snipping Tool','স্ক্রিনশট মোড (ডেমো) চালু হয়েছে!')">+ New Snip</button></div>`;
+    }
+    function mountMedia(w) {
+      const body = document.getElementById(`${w.id}-body`);
+      body.innerHTML = `<div style="padding:24px;text-align:center"><h3>🎵 Windows Media Player</h3><p style="color:var(--muted)">গান ও ভিডিও চালানোর অফিসিয়াল উইন্ডোজ ১১ অ্যাপ।</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn">⏮️</button><button class="btn btn-primary" onclick="showToast('Media Player','অডিও প্লেব্যাক ডেমো।')">▶ Play</button><button class="btn">⏭️</button></div></div>`;
+    }
+
+    /* --- বাংলা গাইড (8-STEP CHECKLIST) --- */
+    function renderGuide(winId) {
+      const body = document.getElementById(`${winId}-body`); if (!body) return;
+      const steps = [
+        { k: 'fullscreen', t: '১. ফুল-স্ক্রিন কম্পিউটার মোড (⛶ Fullscreen) চালু করুন' },
+        { k: 'winx', t: '২. Start বাটনে রাইট-ক্লিক (বা চেপে ধরে) Win+X মেনু দেখুন' },
+        { k: 'settings11', t: '৩. Settings খুলে ১১টি উইন্ডোজ ১১ ক্যাটাগরি ঘুরে দেখুন' },
+        { k: 'installApp', t: '৪. H₂O Play Store থেকে যেকোনো একটি অ্যাপ ইনস্টল করুন' },
+        { k: 'excelFormula', t: '৫. MS Excel-এ একটি ফর্মুলা (=SUM) ব্যবহার করুন' },
+        { k: 'wordDoc', t: '৬. MS Word-এ একটি ডকুমেন্ট লিখুন বা CV টেমপ্লেট লোড করুন' },
+        { k: 'newFolder', t: '৭. Desktop বা File Explorer-এ নতুন ফোল্ডার বানান' },
+        { k: 'runCmd', t: '৮. Terminal (CMD)-এ যেকোনো কমান্ড (যেমন dir) চালান' }
+      ];
+      const done = steps.filter(s => state.checklist[s.k]).length, pct = Math.round((done / steps.length) * 100);
+      body.innerHTML = `
+        <div style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px">
+          <div style="padding:12px;border-radius:10px;background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(37,99,235,0.16));border:1px solid var(--border)">
+            <b style="font-size:14px;color:var(--accent)">💧 H₂O OS 11 — বাংলা প্র্যাকটিস গাইড</b>
+            <div style="font-size:11px;margin-top:3px">প্রতিটি কাজ শেষ করলেই নিচের চেকলিস্ট অটোমেটিক টিক (✅) হয়ে যাবে!</div>
+          </div>
+          <div style="padding:12px;border-radius:10px;background:var(--card-bg);border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px"><span>🎯 প্র্যাকটিস চেকলিস্ট</span><span>${done}/${steps.length} (${pct}%)</span></div>
+            <div style="height:6px;background:var(--hover-bg);border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${pct}%;background:var(--accent)"></div></div>
+            <div style="display:flex;flex-direction:column;gap:4px">${steps.map(s => `<div style="padding:5px 8px;border-radius:6px;background:${state.checklist[s.k] ? 'rgba(16,185,129,0.16)' : 'var(--card-bg)'};display:flex;gap:8px;align-items:center"><span>${state.checklist[s.k] ? '✅' : '⬜'}</span><span style="${state.checklist[s.k] ? 'text-decoration:line-through;opacity:0.8' : ''}">${s.t}</span></div>`).join('')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       12. KEYBOARD SHORTCUTS & BOOT
+       ============================================================ */
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('lock-screen').classList.contains('hidden')) { if (e.key === 'Enter') unlockOS(); return; }
+      if (!document.getElementById('slideshow-screen').classList.contains('hidden')) { if (e.key === 'ArrowRight') stepSlideshow(1); if (e.key === 'ArrowLeft') stepSlideshow(-1); if (e.key === 'Escape') exitSlideshow(); return; }
+      if (e.key === 'Escape') { closeFlyouts(); document.getElementById('task-view').classList.add('hidden'); }
+      if (e.altKey && e.key === 'F4' && state.activeWinId) { e.preventDefault(); closeWin(state.activeWinId); }
+    });
+
+    applySettings();
+    updateStageViewport();
+    renderDesktop();
+    renderStartMenu();
+    renderTaskbar();
+  </script>
+</body>
+</html>
